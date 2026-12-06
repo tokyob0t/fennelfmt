@@ -352,6 +352,142 @@
              (and ok? (= (fmt.fennelfmt form) "{: foo}"))))
     (os.execute (.. "rm -rf '" root "'"))))
 
+(fn sorting-tests []
+  (let [root (tmpdir)
+        file (fn [name contents] (write-into root name contents))
+        format (fn [filename] (run (.. "./fennelfmt '" filename "'")))
+        format-with (fn [contents settings]
+                      (fmt.format-file (file "sorting.fnl" contents)
+                                       {:no-config true : settings}))
+        destructuring {:sort-destructuring? true}
+        imports {:sort-imports? true}]
+    ;; Both features are opt-in, so the upstream output is unchanged.
+    (check :sorting/destructuring-off
+           (= (format-with "(local {:b bbb :a aaa} x)\n" {})
+              "(local {:b bbb :a aaa} x)\n"))
+    (check :sorting/imports-off
+           (= (format-with "(local b (require :b))\n(local a (require :a))\n"
+                           {})
+              "(local b (require :b))\n(local a (require :a))\n"))
+    ;; Destructuring tables in binding position are sorted by key.
+    (check :sorting/local
+           (= (format-with "(local {:b bbb :a aaa :c ccc} x)\n" destructuring)
+              "(local {:a aaa :b bbb :c ccc} x)\n"))
+    (check :sorting/amp-as
+           (= (format-with "(local {:b bbb :a aaa &as whole} value)\n"
+                           destructuring)
+              "(local {:a aaa :b bbb &as whole} value)\n"))
+    (check :sorting/fn-args
+           (= (format-with "(fn [{:b bbb :a aaa} param] (print aaa bbb param))\n"
+                           destructuring)
+              "(fn [{:a aaa :b bbb} param] (print aaa bbb param))\n"))
+    (check :sorting/named-fn
+           (= (format-with "(fn use [{:b bbb :a aaa}] aaa)\n" destructuring)
+              "(fn use [{:a aaa :b bbb}] aaa)\n"))
+    ;; Only the binding slots move; a table literal in value position does not.
+    (check :sorting/let-value-untouched
+           (= (format-with "(let [{:b bbb :a aaa} {:b 1 :a 2}] aaa)\n"
+                           destructuring)
+              "(let [{:a aaa :b bbb} {:b 1 :a 2}] aaa)\n"))
+    (check :sorting/nested
+           (= (format-with "(local {:b {:d ddd :c ccc} :a aaa} x)\n"
+                           destructuring)
+              "(local {:a aaa :b {:c ccc :d ddd}} x)\n"))
+    (check :sorting/each
+           (= (format-with "(each [{:b bbb :a aaa} (pairs t)] (print aaa bbb))\n"
+                           destructuring)
+              "(each [{:a aaa :b bbb} (pairs t)] (print aaa bbb))\n"))
+    (check :sorting/icollect
+           (= (format-with "(icollect [_ {:b bbb :a aaa} (pairs t)] aaa)\n"
+                           destructuring)
+              "(icollect [_ {:a aaa :b bbb} (pairs t)] aaa)\n"))
+    (check :sorting/accumulate
+           (= (format-with "(accumulate [total 0 {:b bbb :a aaa} (pairs t)] total)\n"
+                           destructuring)
+              "(accumulate [total 0 {:a aaa :b bbb} (pairs t)] total)\n"))
+    (check :sorting/with-open
+           (= (format-with "(with-open [{:b bbb :a aaa} (open x)] aaa)\n"
+                           destructuring)
+              "(with-open [{:a aaa :b bbb} (open x)] aaa)\n"))
+    ;; A comment would lose its position when keys move, so such patterns are
+    ;; left alone.
+    (check :sorting/comment-blocks-sorting
+           (= (format-with "(local {:b bbb ;; note\n :a aaa} x)\n"
+                           destructuring)
+              "(local {:b bbb ;; note\n        :a aaa} x)\n"))
+    (check :sorting/destructuring-idempotent
+           (let [once (format-with "(local {:b bbb :a aaa} x)\n" destructuring)]
+             (= once (format-with once destructuring))))
+    ;; Imports are grouped import-macros, require-macros, require, and sorted
+    ;; by module name within a group.
+    (check :sorting/import-groups
+           (= (format-with (.. "(local b (require :b-mod))\n"
+                               "(require-macros :zmacros)\n"
+                               "(import-macros {: z : a} :amod)\n"
+                               "(local a (require :a-mod))\n"
+                               "(require :m-bare)\n")
+                           imports)
+              (.. "(import-macros {: z : a} :amod)\n"
+                  "(require-macros :zmacros)\n" "(local a (require :a-mod))\n"
+                  "(local b (require :b-mod))\n" "(require :m-bare)\n")))
+    ;; Only contiguous runs are sorted. A source blank line or any other form
+    ;; ends the run.
+    (check :sorting/imports-blank-line-splits
+           (= (format-with "(local b (require :b))\n\n(local a (require :a))\n"
+                           imports)
+              "(local b (require :b))\n\n(local a (require :a))\n"))
+    (check :sorting/imports-other-form-splits
+           (= (format-with "(local b (require :b))\n(print :x)\n(local a (require :a))\n"
+                           imports)
+              "(local b (require :b))\n(print :x)\n(local a (require :a))\n"))
+    ;; A trailing comment travels with its import.
+    (check :sorting/import-comment
+           (= (format-with "(local b (require :b)) ;; b-module\n(local a (require :a))\n"
+                           imports)
+              "(local a (require :a))\n(local b (require :b)) ;; b-module\n"))
+    ;; A multi-line import keeps the blank line the formatter inserts after it.
+    (let [name (string.rep :a 20)
+          modules (string.rep :b 20)
+          contents (.. "(local z (require :z))\n" "(import-macros {: " name
+                       "\n" "                : " modules "} :m)\n"
+                       "(local a (require :a))\n")
+          expected (.. "(import-macros {: " name " : " modules "} :m)\n\n"
+                       "(local a (require :a))\n" "(local z (require :z))\n")]
+      (check :sorting/import-multiline
+             (= (format-with contents imports) expected)))
+    (check :sorting/imports-idempotent
+           (let [contents (.. "(local b (require :b))\n"
+                              "(import-macros {: z : a} :amod)\n"
+                              "(local a (require :a))\n")
+                 once (format-with contents imports)]
+             (= once (format-with once imports))))
+    ;; The options are read from the config file selected by the CLI.
+    (let [configure (fn [contents]
+                      (write-into root ".fennelfmt.fnl" contents))
+          target (file "cli.fnl"
+                       (.. "(local b (require :b))\n"
+                           "(local a (require :a))\n"
+                           "(local {:z zzz :a aaa} x)\n"))]
+      (configure "{:version 1 :sort-destructuring? true :sort-imports? true}\n")
+      (let [(out code) (format target)]
+        (check :sorting/config-cli
+               (and (= 0 code)
+                    (= out
+                       (.. "(local a (require :a))\n"
+                           "(local b (require :b))\n"
+                           "(local {:a aaa :z zzz} x)\n")))))
+      (configure "{:version 1 :sort-imports? 1}\n")
+      (let [(out code) (format target)]
+        (check :sorting/config-validation
+               (and (= 1 code) (not= nil (out:find "must be a boolean" 1 true)))))
+      (configure "{:version 1}\n")
+      (let [(out code) (run (.. "./fennelfmt --print-config '" target "'"))]
+        (check :sorting/print-config
+               (and (= 0 code)
+                    (not= nil (out:find ":sort-destructuring?" 1 true))
+                    (not= nil (out:find ":sort-imports?" 1 true))))))
+    (os.execute (.. "rm -rf '" root "'"))))
+
 (fn option-tests []
   (let [root (tmpdir)
         file (fn [name contents] (write-into root name contents))
@@ -587,6 +723,7 @@
   (config-tests)
   (classification-tests)
   (table-tests)
+  (sorting-tests)
   (option-tests)
   (io-tests)
   (comment-tests))

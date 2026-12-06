@@ -160,6 +160,21 @@ Apply the built-in
 and
 .B λ/
 naming conventions (default true).
+.TP
+.B :sort-destructuring?
+Sort the keys of destructuring tables in binding positions (default false).
+Patterns that contain comments keep their original order.
+.TP
+.B :sort-imports?
+Sort contiguous runs of top-level import forms:
+.B import-macros
+first, then
+.BR require-macros ,
+then
+.B require
+and
+.BR "local name (require ...)" ,
+each group ordered by module name (default false). Other forms end a run.
 .PP
 The classification styles are
 .BR :call ,

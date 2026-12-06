@@ -465,6 +465,152 @@ to preserve their original notation, so unwrap them here."
        (let [name (tostring v)]
          (and (= (key-string k) name) (prefer-colon? name)))))
 
+(fn table-pattern? [form]
+  "True for a `{}` table that can appear in a destructuring pattern."
+  (and (= :table (type form)) (not (fennel.list? form))
+       (not (fennel.sequence? form)) (not (fennel.sym? form))
+       (not (fennel.comment? form)) (not (fennel.varg? form))
+       (not (string? form)) (not (number? form))))
+
+(fn pattern-comments? [t]
+  "True when a pattern table carries comments. Reordering keys would detach
+them from their original position, so such tables are not sorted."
+  (let [comments (?. (getmetatable t) :comments)]
+    (or (not= nil (next (or (?. comments :keys) {})))
+        (not= nil (next (or (?. comments :values) {})))
+        (not= nil (next (or (?. comments :last) {}))))))
+
+(fn sorted-pattern-keys [keys]
+  "Sort string keys and keep other keys (`&as`, `&`) in their original order at
+the end."
+  (let [string-keys []
+        other-keys []]
+    (each [_ key (ipairs keys)]
+      (if (key-string key)
+          (table.insert string-keys key)
+          (table.insert other-keys key)))
+    (table.sort string-keys (fn [a b] (< (key-string a) (key-string b))))
+    (let [sorted []]
+      (each [_ key (ipairs string-keys)]
+        (table.insert sorted key))
+      (each [_ key (ipairs other-keys)]
+        (table.insert sorted key))
+      sorted)))
+
+(fn sort-pattern [form]
+  "Sort the string keys of destructuring tables, recursively. Sequences are
+binding vectors, so their table elements are patterns too."
+  (if (table-pattern? form)
+      (when (not (pattern-comments? form))
+        (let [mt (getmetatable form)
+              keys (if (and mt mt.keys)
+                       mt.keys
+                       (icollect [key _ (pairs form)] key))
+              sorted (sorted-pattern-keys keys)]
+          (if mt
+              (set mt.keys sorted)
+              (setmetatable form {:keys sorted}))
+          (each [_ key (ipairs sorted)]
+            (sort-pattern (. form key)))))
+      (fennel.sequence? form)
+      (each [_ child (ipairs form)]
+        (sort-pattern child))))
+
+(fn binding-vector? [form]
+  (and (fennel.sequence? form) (not (any? form fennel.comment?))))
+
+(fn sort-pair-bindings [bindings]
+  "`let` and `with-open` alternate binding and value, starting with a binding."
+  (when (binding-vector? bindings)
+    (for [i 1 (length bindings) 2]
+      (sort-pattern (. bindings i)))))
+
+(fn sort-first-binding [bindings]
+  (when (binding-vector? bindings)
+    (sort-pattern (. bindings 1))))
+
+(fn iterator-position [bindings]
+  "Index of the iterator expression in an each/collect binding vector. The
+`&into` and `&until` modifiers follow it."
+  (var (i pos found) (values 1 (length bindings) false))
+  (while (and (<= i (length bindings)) (not found))
+    (let [item (. bindings i)]
+      (when (and (fennel.sym? item)
+                 (let [name (tostring item)]
+                   (or (= name "&into") (= name "&until"))))
+        (set (pos found) (values (- i 1) true))))
+    (set i (+ i 1)))
+  pos)
+
+(fn sort-iterator-bindings [bindings]
+  "`each`, `icollect`, and `collect` bind everything before the iterator."
+  (when (binding-vector? bindings)
+    (for [i 1 (- (iterator-position bindings) 1)]
+      (sort-pattern (. bindings i)))))
+
+(fn sort-accumulate-bindings [bindings]
+  "`accumulate` takes an accumulator, its initial value, then an iterator
+binding vector."
+  (when (binding-vector? bindings)
+    (sort-pattern (. bindings 1))
+    (for [i 3 (- (iterator-position bindings) 1)]
+      (sort-pattern (. bindings i)))))
+
+(fn sort-faccumulate-bindings [bindings]
+  "`faccumulate` takes an accumulator, its initial value, and a range binding."
+  (when (binding-vector? bindings)
+    (sort-pattern (. bindings 1))
+    (sort-pattern (. bindings 3))))
+
+(fn sort-fn-args [form]
+  (let [args-index (if (fennel.sym? (. form 2)) 3 2)
+        args (. form args-index)]
+    (when (fennel.sequence? args)
+      (each [_ arg (ipairs args)]
+        (sort-pattern arg)))))
+
+(fn sort-bindings [form]
+  "Sort destructuring patterns in the binding slots of a list form."
+  (let [callee (if (fennel.sym? (. form 1)) (tostring (. form 1)))]
+    (case callee
+      :local (when (not (any? form fennel.comment?))
+               (for [i 2 (length form) 2]
+                 (sort-pattern (. form i))))
+      :import-macros (when (not (any? form fennel.comment?))
+                       (sort-pattern (. form 2)))
+      :let (sort-pair-bindings (. form 2))
+      :with-open (sort-pair-bindings (. form 2))
+      :for (sort-first-binding (. form 2))
+      :fcollect (sort-first-binding (. form 2))
+      :each (sort-iterator-bindings (. form 2))
+      :icollect (sort-iterator-bindings (. form 2))
+      :collect (sort-iterator-bindings (. form 2))
+      :accumulate (sort-accumulate-bindings (. form 2))
+      :faccumulate (sort-faccumulate-bindings (. form 2))
+      :fn (sort-fn-args form)
+      :fn/ (sort-fn-args form)
+      :lambda (sort-fn-args form)
+      :λ (sort-fn-args form)
+      :λ/ (sort-fn-args form)
+      :macro (sort-fn-args form))))
+
+(fn sort-destructuring [root]
+  "Walk the AST and sort destructuring tables in recognized binding slots."
+  (fn walk [form]
+    (if (fennel.list? form)
+        (do
+          (sort-bindings form)
+          (each [_ child (ipairs form)]
+            (walk child)))
+        (fennel.sequence? form)
+        (each [_ child (ipairs form)]
+          (walk child))
+        (table-pattern? form)
+        (each [_ child (pairs form)]
+          (walk child))))
+
+  (walk root))
+
 (fn view-pair [t view inspector indent mt key key-comments]
   (let [val (. t key)
         k (if (shorthand-pair? key val) ":"
@@ -603,6 +749,7 @@ When f returns a truthy value, recursively walks the children."
         classifier (classify.build settings)
         previous current-classifier
         _ (set current-classifier classifier)
+        _ (when settings.sort-destructuring? (sort-destructuring ast))
         {&as list-mt : __fennelview} (getmetatable (fennel.list))
         ;; list's metamethod for fennelview is where the magic happens!
         _ (set list-mt.__fennelview view-list)
@@ -631,6 +778,74 @@ When f returns a truthy value, recursively walks the children."
                       (tset :value value)) raw-mt)
       value))
 
+(fn import-kind [ast]
+  "Classify a top-level import form. Returns its group and module: 1 for
+import-macros, 2 for require-macros, 3 for require. The module is nil when it
+is not a literal string."
+  (when (fennel.list? ast)
+    (let [parts (strip-comments ast)
+          head (. parts 1)
+          callee (if (fennel.sym? head) (tostring head))]
+      (case callee
+        :import-macros (values 1 (key-string (. parts 3)))
+        :require-macros (values 2 (key-string (. parts 2)))
+        :require (values 3 (key-string (. parts 2)))
+        :local (when (and (= 3 (length parts)) (fennel.list? (. parts 3)))
+                 (let [call (strip-comments (. parts 3))
+                       name (. call 1)]
+                   (when (and (fennel.sym? name) (= "require" (tostring name)))
+                     (values 3 (key-string (. call 2))))))))))
+
+(fn import-entry? [kind]
+  (and (= :table (type kind)) (not= nil kind.group)))
+
+(fn import-less? [a b]
+  (if (not= a.group b.group)
+      (< a.group b.group)
+      (if (and a.name b.name)
+          (if (= a.name b.name)
+              (< a.index b.index)
+              (< a.name b.name))
+          (if a.name true
+              b.name false
+              (< a.index b.index)))))
+
+(fn sort-import-blocks [out kinds]
+  "Sort imports within each contiguous run. `:forced` blank entries are those
+the formatter inserts after a multi-line form; they do not split a run, and
+they travel with the import above them. Source blank lines and any other form
+do split a run."
+  (var i 1)
+  (while (<= i (length kinds))
+    (if (import-entry? (. kinds i))
+        (let [start i]
+          (var stop i)
+          (while (and (<= stop (length kinds))
+                      (let [kind (. kinds stop)]
+                        (or (import-entry? kind) (= :forced kind))))
+            (set stop (+ stop 1)))
+          (let [records []]
+            (for [k start (- stop 1)]
+              (let [kind (. kinds k)]
+                (if (import-entry? kind)
+                    (table.insert records
+                                  {:text (. out k)
+                                   :blanks []
+                                   :group kind.group
+                                   :name kind.name
+                                   :index k})
+                    (table.insert (. records (length records) :blanks) ""))))
+            (table.sort records import-less?)
+            (var position start)
+            (each [_ record (ipairs records)]
+              (tset out position record.text)
+              (set position (+ position 1))
+              (each [_ blank (ipairs record.blanks)]
+                (tset out position blank)
+                (set position (+ position 1))))
+            (set i stop)))
+        (set i (+ i 1)))))
+
 (fn format-file [filename ?options]
   "Read source from a file and return formatted source."
   (let [options (or ?options {})
@@ -651,11 +866,17 @@ When f returns a truthy value, recursively walks the children."
                                                 : parse-form
                                                 :versions "^1%."}]}))
           out []
+          kinds []
           skipped-elements {}]
       (when (not= f io.stdin)
         (f:close))
       (let [previous-source-lines current-source-lines]
         (set current-source-lines (split-lines original))
+
+        (fn push [text ?kind]
+          (table.insert out text)
+          (table.insert kinds (or ?kind false)))
+
         (var (skip-next? prev-ast) false)
         (each [ok? ast parser]
           (assert ok? ast)
@@ -667,21 +888,27 @@ When f returns a truthy value, recursively walks the children."
                     (.. (. out (length out)) " " (tostring ast)))
               (and skip-next? ast.bytestart ast.byteend)
               (do
-                (table.insert out (original:sub ast.bytestart ast.byteend))
+                (push (original:sub ast.bytestart ast.byteend))
                 (tset skipped-elements (length out) true)
                 (set skip-next? false))
               (skip-comment? ast)
               (do
                 (set skip-next? true)
-                (table.insert out "")
-                (table.insert out (tostring ast)))
+                (push "")
+                (push (tostring ast)))
               (do
                 (when (and prev-ast (space-out-forms? prev-ast ast))
-                  (table.insert out ""))
-                (table.insert out (fennelfmt ast settings))
+                  (push "" (if (and (line prev-ast) (line ast)
+                                    (= (line ast) (+ (end-line prev-ast) 1)))
+                               :forced
+                               false)))
+                (let [(group name) (import-kind ast)]
+                  (push (fennelfmt ast settings) (when group {: group : name})))
                 (set skip-next? false)))
           (set prev-ast ast))
-        (set current-source-lines previous-source-lines))
+        (set current-source-lines previous-source-lines)
+        (when settings.sort-imports?
+          (sort-import-blocks out kinds)))
       (table.insert out "")
       (let [formatted (table.concat out "\n")
             formatted (align-comment-runs formatted
