@@ -1,5 +1,19 @@
 # History of user-visible changes
 
+## Unreleased
+
+* Add `:sort-destructuring?`, which sorts the keys of destructuring tables in
+  binding positions: `local`, `import-macros`, `let`/`with-open` bindings,
+  `fn`/`λ` argument lists, and the binding vectors of `each`, `icollect`,
+  `collect`, `accumulate`, and `faccumulate`. Nested patterns are sorted too,
+  `&as` stays last, and patterns that contain comments are left alone. Off by
+  default.
+* Add `:sort-imports?`, which sorts contiguous runs of top-level imports:
+  `import-macros` first, then `require-macros`, then `require` and
+  `local name (require ...)`, each group ordered by module name. Blank lines,
+  own-line comments, and other forms end a run. Trailing comments move with
+  their import. Off by default.
+
 ## 0.6.1 / 2026-11-16
 
 * Emit table shorthand for long-form pairs whose key matches the value, so

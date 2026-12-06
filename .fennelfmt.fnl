@@ -42,4 +42,6 @@
  :extra-forms {}
  :form-patterns []
  :unknown-form-style :call
- :infer-macros? true}
+ :infer-macros? true
+ :sort-destructuring? false
+ :sort-imports? false}

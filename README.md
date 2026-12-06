@@ -88,7 +88,9 @@ never evaluated:
  :extra-forms {}
  :form-patterns []
  :unknown-form-style :call
- :infer-macros? true}
+ :infer-macros? true
+ :sort-destructuring? false
+ :sort-imports? false}
 ```
 
 One config file is selected, without merging:
@@ -109,20 +111,22 @@ comment is still accepted.
 
 Available settings:
 
-| Key                   | Type    | Default    | Meaning                                  |
-|-----------------------|---------|------------|------------------------------------------|
-| `:version`            | number  | `1`        | Config format version; must be `1`.      |
-| `:style`              | string  | `:default` | Preset: `:default`, `:wide`, or `:block`. |
-| `:line-length`        | number  | `80`       | Column after which calls are wrapped.    |
-| `:indent`             | number  | `2`        | Body indentation width.                  |
-| `:align-calls?`       | boolean | `true`     | Align wrapped call arguments under the first argument. |
-| `:trailing-newline?`  | boolean | `true`     | End formatted output with a newline.     |
-| `:no-comments`        | boolean | `false`    | Strip comments, like `--no-comments`.    |
-| `:forms`              | table   | built-in   | Replace the built-in classification table. |
-| `:extra-forms`        | table   | `{}`       | Add or override classifications.         |
-| `:form-patterns`      | list    | `[]`       | Ordered `[pattern style]` pairs.         |
-| `:unknown-form-style` | string  | `:call`    | Style for forms that match nothing else. |
-| `:infer-macros?`      | boolean | `true`     | Infer macros from naming conventions.    |
+| Key                    | Type    | Default    | Meaning                                  |
+|------------------------|---------|------------|------------------------------------------|
+| `:version`             | number  | `1`        | Config format version; must be `1`.      |
+| `:style`               | string  | `:default` | Preset: `:default`, `:wide`, or `:block`. |
+| `:line-length`         | number  | `80`       | Column after which calls are wrapped.    |
+| `:indent`              | number  | `2`        | Body indentation width.                  |
+| `:align-calls?`        | boolean | `true`     | Align wrapped call arguments under the first argument. |
+| `:trailing-newline?`   | boolean | `true`     | End formatted output with a newline.     |
+| `:no-comments`         | boolean | `false`    | Strip comments, like `--no-comments`.    |
+| `:forms`               | table   | built-in   | Replace the built-in classification table. |
+| `:extra-forms`         | table   | `{}`       | Add or override classifications.         |
+| `:form-patterns`       | list    | `[]`       | Ordered `[pattern style]` pairs.         |
+| `:unknown-form-style`  | string  | `:call`    | Style for forms that match nothing else. |
+| `:infer-macros?`       | boolean | `true`     | Infer macros from naming conventions.    |
+| `:sort-destructuring?` | boolean | `false`    | Sort keys of destructuring tables.       |
+| `:sort-imports?`       | boolean | `false`    | Group and sort import forms.             |
 
 Presets bundle options that are commonly changed together:
 
@@ -165,6 +169,54 @@ Fennel's own syntax table.
 Use `fennelfmt --print-config FILE` to see the effective settings and where
 each one came from. The repository's own `.fennelfmt.fnl` spells out every
 key and the full default classification table as a reference.
+
+### Sorting destructuring and imports
+
+Two opt-in options reorder names predictably. Both are off by default, so
+upstream output stays unchanged unless a config file enables them.
+
+`:sort-destructuring?` sorts the string keys of destructuring tables,
+including nested tables and the patterns in `fn`/`λ` argument lists,
+`let`/`with-open` bindings, and the binding vectors of `each`, `icollect`,
+`collect`, `accumulate`, and `faccumulate`. Table literals in value position
+are never touched:
+
+```fennel
+(local {: field4 : field2 : field1 : field3} (require :my-module))
+(fn [{: wawawawawawwa : another-field} param] ...)
+```
+
+becomes
+
+```fennel
+(local {: field1 : field2 : field3 : field4} (require :my-module))
+(fn [{: another-field : wawawawawawwa} param] ...)
+```
+
+`&as` stays at the end. A pattern that carries comments is left in its
+original order, so comments keep their position.
+
+`:sort-imports?` sorts contiguous runs of top-level imports: `import-macros`
+first, then `require-macros`, then `local name (require ...)` and bare
+`(require ...)`, each group ordered by module name. A trailing comment moves
+with its import. A blank line, a comment on its own line, or any other form
+ends the run, so imports are never hoisted across code.
+
+```fennel
+(local b (require :b))
+(require-macros :zmacros)
+(import-macros {: z : a} :amod)
+(local a (require :a))
+```
+
+becomes
+
+```fennel
+(import-macros {: z : a} :amod)
+(require-macros :zmacros)
+(local a (require :a))
+(local b (require :b))
+```
 
 ## Development
 

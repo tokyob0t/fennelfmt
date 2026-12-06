@@ -124,5 +124,13 @@ macros opt into the styles described above through `:extra-forms`,
 and all other behavior match upstream `fnlfmt` exactly; a config file can
 only change what it names or overrides.
 
+`:sort-destructuring?` sorts the keys of destructuring tables in binding
+positions, and `:sort-imports?` sorts contiguous runs of top-level imports
+(`import-macros`, then `require-macros`, then `require`, each by module
+name). Both are off by default; see the
+[README](README.md#sorting-destructuring-and-imports) for examples and the
+limits (patterns with comments are not sorted, and imports are never moved
+across other forms).
+
 The repository's own [`.fennelfmt.fnl`](.fennelfmt.fnl) lists every key and the
 full default classification table as a reference.

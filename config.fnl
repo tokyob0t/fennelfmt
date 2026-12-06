@@ -25,7 +25,9 @@
                  :extra-forms {}
                  :form-patterns []
                  :unknown-form-style :call
-                 :infer-macros? true})
+                 :infer-macros? true
+                 :sort-destructuring? false
+                 :sort-imports? false})
 
 ;; Presets bundle options that are commonly changed together. Explicit keys in
 ;; a config file or on the command line override the preset.
@@ -44,7 +46,9 @@
                    :extra-forms :table
                    :form-patterns :table
                    :unknown-form-style :string
-                   :infer-macros? :boolean})
+                   :infer-macros? :boolean
+                   :sort-destructuring? :boolean
+                   :sort-imports? :boolean})
 
 (fn file-exists? [path]
   (let [f (io.open path :r)]
@@ -230,7 +234,9 @@ file, command line."
                :extra-forms
                :form-patterns
                :unknown-form-style
-               :infer-macros?]
+               :infer-macros?
+               :sort-destructuring?
+               :sort-imports?]
         width (accumulate [n 0 _ key (ipairs order)]
                 (math.max n (length key)))
         lines [(.. "fennelfmt configuration for " filename)
