@@ -1,6 +1,6 @@
 # History of user-visible changes
 
-## Unreleased
+## 0.7.0 / 2026-12-06
 
 * Add `:sort-destructuring?`, which sorts the keys of destructuring tables in
   binding positions: `local`, `import-macros`, `let`/`with-open` bindings,
