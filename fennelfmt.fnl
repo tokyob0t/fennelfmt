@@ -919,4 +919,4 @@ do split a run."
                           formatted)]
         (values formatted (not= formatted original) original)))))
 
-{: fennelfmt : format-file :version :0.6.1}
+{: fennelfmt : format-file :version :0.7.0}
