@@ -1,5 +1,13 @@
 # History of user-visible changes
 
+## 0.7.1 / 2026-12-07
+
+* Keep a table's closing brace out of a trailing comment. When the last pair
+  had a trailing comment (`:key :value ;`), the brace and any closing
+  delimiter after it were appended to the comment line, so the semicolon
+  swallowed the rest of the form and broke the code. The brace now moves to
+  the next line, like the formatter already did for lists.
+
 ## 0.7.0 / 2026-12-06
 
 * Add `:sort-destructuring?`, which sorts the keys of destructuring tables in

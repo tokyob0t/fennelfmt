@@ -637,7 +637,10 @@
   (let [root (tmpdir)
         file (fn [name contents] (write-into root name contents))
         format (fn [filename]
-                 (run (.. "./fennelfmt --no-config '" filename "'")))]
+                 (run (.. "./fennelfmt --no-config '" filename "'")))
+        format-with (fn [contents]
+                      (fmt.format-file (file "comment.fnl" contents)
+                                       {:no-config true}))]
     ;; Several trailing comments align in one column.
     (let [f (file "align.fnl"
                   (.. "(local example {:value1 1 ;; one\n" (string.rep " " 16)
@@ -676,6 +679,25 @@
       (let [(out code) (format f)]
         (check :comment/single
                (and (= 0 code) (= out "{:a 1 ;; one\n :b 2}\n")))))
+    ;; A trailing comment on the last pair must not swallow the closing brace
+    ;; of the table (or the delimiters after it).
+    (let [f (file "close-brace.fnl"
+                  (.. "(local wea {:wea :wea\n" "            :wea1 :wea1 ;\n"
+                      "            }) \n"))
+          expected (.. "(local wea {:wea :wea\n" "            :wea1 :wea1 ;\n"
+                       "            })\n")]
+      (let [(out code) (format f)]
+        (check :comment/before-close-brace (and (= 0 code) (= out expected)))))
+    (check :comment/before-close-brace-single
+           (= (format-with "{:a 1 ; hi\n}\n") "{:a 1 ; hi\n }\n"))
+    (check :comment/before-close-brace-nested
+           (= (format-with "{:a {:b 1 ; hi\n}}\n") "{:a {:b 1 ; hi\n     }}\n"))
+    (check :comment/before-close-brace-call
+           (= (format-with "(print {:a 1 ; hi\n})\n")
+              "(print {:a 1 ; hi\n        })\n"))
+    ;; Lists already moved the closer to the next line; keep it that way.
+    (check :comment/before-close-paren
+           (= (format-with "(foo 1 ; hi\n)\n") "(foo 1 ; hi\n     )\n"))
     ;; A comment on its own line stays on its own line.
     (let [f (file "own.fnl" "{:a 1\n ;; own\n :b 2}\n")]
       (let [(out code) (format f)]

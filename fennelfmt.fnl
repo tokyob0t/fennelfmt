@@ -619,14 +619,20 @@ binding vector."
     (.. (maybe-attach-comment k indent key-comments) " "
         (maybe-attach-comment v indent (?. mt :comments :values val)))))
 
-(fn view-multiline-kv [pair-strs indent last-comments]
+(fn view-multiline-kv [pair-strs indent last-comments ?ends-in-comment]
   (if (and last-comments (< 0 (length last-comments)))
       (do
         (each [_ c (ipairs last-comments)]
           (table.insert pair-strs (tostring c)))
         (table.insert pair-strs "}")
         (.. "{" (table.concat pair-strs (.. "\n" (string.rep " " indent)))))
-      (.. "{" (table.concat pair-strs (.. "\n" (string.rep " " indent))) "}")))
+      (if ?ends-in-comment
+          ;; The trailing comment would swallow a closing brace placed after
+          ;; it, so put the brace on its own line.
+          (.. "{" (table.concat pair-strs (.. "\n" (string.rep " " indent)))
+              "\n" (string.rep " " indent) "}")
+          (.. "{" (table.concat pair-strs (.. "\n" (string.rep " " indent)))
+              "}"))))
 
 (fn trailing-count [pair-records]
   (accumulate [n 0 _ record (ipairs pair-records)]
@@ -705,6 +711,8 @@ know what to do with : foo shorthand notation, and it doesn't emit comments."
               (table.insert last-record.trailing c)))
           (table.insert leading-last c)))
     (let [pair-strs (icollect [_ record (ipairs pair-records)] record.text)
+          last-record (. pair-records (length pair-records))
+          ends-in-comment? (and last-record (< 0 (length last-record.trailing)))
           oneline (.. "{" (table.concat pair-strs " ") "}")]
       (if (or has-trailing? (oneline:match "\n") (?. mt :comments :last 1)
               (< inspector.line-length (+ indent (length oneline))))
@@ -712,7 +720,7 @@ know what to do with : foo shorthand notation, and it doesn't emit comments."
             (align-trailing-comments pair-records indent)
             (view-multiline-kv (icollect [_ record (ipairs pair-records)]
                                  record.text)
-                               indent leading-last))
+                               indent leading-last ends-in-comment?))
           oneline))))
 
 (fn walk-tree [root f ?custom-iterator]
@@ -919,4 +927,4 @@ do split a run."
                           formatted)]
         (values formatted (not= formatted original) original)))))
 
-{: fennelfmt : format-file :version :0.7.0}
+{: fennelfmt : format-file :version :0.7.1}
