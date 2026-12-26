@@ -74,100 +74,105 @@ With lazy.nvim, use the same fields in the plugin's `opts`:
 ## Configuration
 
 By default `fennelfmt` behaves exactly like upstream. Optional settings live
-in a `.fennelfmt.fnl` file written as Fennel data; it is parsed and validated,
-never evaluated:
+in a `.fennelfmt.json` file; it is parsed and validated, never evaluated:
 
-```fennel
-{:version 1
- :style :default
- :line-length 80
- :indent 2
- :align-calls? true
- :trailing-newline? true
- :no-comments false
- :extra-forms {}
- :form-patterns []
- :unknown-form-style :call
- :infer-macros? true
- :sort-destructuring? false
- :sort-imports? false}
+```json
+{
+  "version": 1,
+  "style": "default",
+  "line-length": 80,
+  "indent": 2,
+  "align-calls": true,
+  "trailing-newline": true,
+  "no-comments": false,
+  "extra-forms": {},
+  "form-patterns": [],
+  "unknown-form-style": "call",
+  "infer-macros": true,
+  "sort-destructuring": false,
+  "sort-imports": false
+}
 ```
 
 One config file is selected, without merging:
 
 1. `--config PATH`, if given;
 2. otherwise the path in `FENNELFMT_CONFIG`, if set;
-3. otherwise the nearest `.fennelfmt.fnl` found by walking up from the file's
+3. otherwise the nearest `.fennelfmt.json` found by walking up from the file's
    directory.
 
 There is no user-level config file. `--no-config` ignores every config file.
 Command line flags such as `--no-comments` override values from the selected
 file. Unknown keys, unsupported versions, and malformed files fail with a
-message that includes the file and line, and exit with status 1.
+message that includes the file and exit with status 1.
 
-If you are migrating from `fnlfmt`, rename `.fnlfmt.fnl` to `.fennelfmt.fnl`
-and `FNLFMT_CONFIG` to `FENNELFMT_CONFIG`. The legacy `;; fnlfmt: skip`
+If you are migrating from `fnlfmt`, create a `.fennelfmt.json` config file and
+rename `FNLFMT_CONFIG` to `FENNELFMT_CONFIG`. The legacy `;; fnlfmt: skip`
 comment is still accepted.
 
 Available settings:
 
-| Key                    | Type    | Default    | Meaning                                  |
-|------------------------|---------|------------|------------------------------------------|
-| `:version`             | number  | `1`        | Config format version; must be `1`.      |
-| `:style`               | string  | `:default` | Preset: `:default`, `:wide`, or `:block`. |
-| `:line-length`         | number  | `80`       | Column after which calls are wrapped.    |
-| `:indent`              | number  | `2`        | Body indentation width.                  |
-| `:align-calls?`        | boolean | `true`     | Align wrapped call arguments under the first argument. |
-| `:trailing-newline?`   | boolean | `true`     | End formatted output with a newline.     |
-| `:no-comments`         | boolean | `false`    | Strip comments, like `--no-comments`.    |
-| `:forms`               | table   | built-in   | Replace the built-in classification table. |
-| `:extra-forms`         | table   | `{}`       | Add or override classifications.         |
-| `:form-patterns`       | list    | `[]`       | Ordered `[pattern style]` pairs.         |
-| `:unknown-form-style`  | string  | `:call`    | Style for forms that match nothing else. |
-| `:infer-macros?`       | boolean | `true`     | Infer macros from naming conventions.    |
-| `:sort-destructuring?` | boolean | `false`    | Sort keys of destructuring tables.       |
-| `:sort-imports?`       | boolean | `false`    | Group and sort import forms.             |
+| Key                    | Type    | Default     | Meaning                                  |
+|------------------------|---------|-------------|------------------------------------------|
+| `version`              | number  | `1`         | Config format version; must be `1`.      |
+| `style`                | string  | `"default"` | Preset: `"default"`, `"wide"`, or `"block"`. |
+| `line-length`          | number  | `80`        | Column after which calls are wrapped.    |
+| `indent`               | number  | `2`         | Body indentation width.                  |
+| `align-calls`          | boolean | `true`      | Align wrapped call arguments under the first argument. |
+| `trailing-newline`     | boolean | `true`      | End formatted output with a newline.     |
+| `no-comments`          | boolean | `false`     | Strip comments, like `--no-comments`.    |
+| `forms`                | object  | built-in    | Replace the built-in classification table. |
+| `extra-forms`          | object  | `{}`        | Add or override classifications.         |
+| `form-patterns`        | array   | `[]`        | Ordered `[pattern, style]` pairs.        |
+| `unknown-form-style`   | string  | `"call"`    | Style for forms that match nothing else. |
+| `infer-macros`         | boolean | `true`      | Infer macros from naming conventions.    |
+| `sort-destructuring`   | boolean | `false`     | Sort keys of destructuring tables.       |
+| `sort-imports`         | boolean | `false`     | Group and sort import forms.             |
 
 Presets bundle options that are commonly changed together:
 
-| Preset   | Sets                                    |
-|----------|-----------------------------------------|
-| `:default` | No changes; upstream-compatible behavior. |
-| `:wide`  | `:line-length 100`.                     |
-| `:block` | `:align-calls? false`.                  |
+| Preset    | Sets                                      |
+|-----------|-------------------------------------------|
+| `default` | No changes; upstream-compatible behavior. |
+| `wide`    | `"line-length": 100`.                     |
+| `block`   | `"align-calls": false`.                   |
 
 Explicit keys in the config file or on the command line override the preset.
 
 Each entry in `:forms` and `:extra-forms` maps a form name to a style:
 
-| Style        | Behavior                                                        |
-|--------------|-----------------------------------------------------------------|
-| `:call`      | Normal function call.                                           |
-| `:body`      | Body form; arguments after the first are indented as a body.    |
-| `:binding`   | Body form whose first argument is a binding table (`let`, `each`). |
-| `:function`  | Definition with a name and argument list (`fn`, `fn/a`).        |
-| `:match`     | Clause-pairing form (`match`, `case`).                          |
-| `:conditional` | Condition/result pairing (`if`).                              |
-| `:threading` | Arrow-like form with each step aligned (`->`).                  |
-| `:sequence`  | Body form with one argument per line, aligned.                  |
-| `:block`     | Body form that always starts on a new line (`do`).              |
-| `:maybe-body` | Body or call depending on the original layout.                 |
+| Style          | Behavior                                                        |
+|----------------|-----------------------------------------------------------------|
+| `call`         | Normal function call.                                           |
+| `body`         | Body form; arguments after the first are indented as a body.    |
+| `binding`      | Body form whose first argument is a binding table (`let`, `each`). |
+| `function`     | Definition with a name and argument list (`fn`, `fn/a`).        |
+| `match`        | Clause-pairing form (`match`, `case`).                          |
+| `conditional`  | Condition/result pairing (`if`).                                |
+| `threading`    | Arrow-like form with each step aligned (`->`).                  |
+| `sequence`     | Body form with one argument per line, aligned.                  |
+| `block`        | Body form that always starts on a new line (`do`).              |
+| `maybe-body`   | Body or call depending on the original layout.                  |
 
-`:forms` replaces the built-in table entirely; use `:extra-forms` to extend
-it. `:form-patterns` entries are checked before the built-in naming
+`forms` replaces the built-in table entirely; use `extra-forms` to extend
+it. `form-patterns` entries are checked before the built-in naming
 conventions, so a pattern can also override one of them. Setting
-`:infer-macros?` to `false` disables only those built-in conventions, not
+`infer-macros` to `false` disables only those built-in conventions, not
 Fennel's own syntax table.
 
-```fennel
-{:extra-forms {:my/with-db :binding
-               :defcomponent :function}
- :form-patterns [["^ui/" :body]]
- :unknown-form-style :call}
+```json
+{
+  "extra-forms": {
+    "my/with-db": "binding",
+    "defcomponent": "function"
+  },
+  "form-patterns": [["^ui/", "body"]],
+  "unknown-form-style": "call"
+}
 ```
 
 Use `fennelfmt --print-config FILE` to see the effective settings and where
-each one came from. The repository's own `.fennelfmt.fnl` spells out every
+each one came from. The repository's own `.fennelfmt.json` spells out every
 key and the full default classification table as a reference.
 
 ### Sorting destructuring and imports
@@ -175,7 +180,7 @@ key and the full default classification table as a reference.
 Two opt-in options reorder names predictably. Both are off by default, so
 upstream output stays unchanged unless a config file enables them.
 
-`:sort-destructuring?` sorts the string keys of destructuring tables,
+`sort-destructuring` sorts the string keys of destructuring tables,
 including nested tables and the patterns in `fn`/`λ` argument lists,
 `let`/`with-open` bindings, and the binding vectors of `each`, `icollect`,
 `collect`, `accumulate`, and `faccumulate`. Table literals in value position
@@ -196,7 +201,7 @@ becomes
 `&as` stays at the end. A pattern that carries comments is left in its
 original order, so comments keep their position.
 
-`:sort-imports?` sorts contiguous runs of top-level imports: `import-macros`
+`sort-imports` sorts contiguous runs of top-level imports: `import-macros`
 first, then `require-macros`, then `local name (require ...)` and bare
 `(require ...)`, each group ordered by module name. A trailing comment moves
 with its import. A blank line, a comment on its own line, or any other form
@@ -220,23 +225,22 @@ becomes
 
 ## Development
 
-    $ make test   # run the golden-file and CLI test suite
-    $ make check  # test, verify the sources are self-hosted, and lint
+    $ make         # build the self-contained bundled fennelfmt executable
+    $ make test    # run the golden-file and CLI test suite
+    $ make clean   # remove build artifacts
 
 The build compiles with the vendored `fennel` (set `FENNEL`/`FENNEL_OPTS` to
-override), so it does not depend on a system-wide Fennel install. Run
-`make selfhost` after changing formatting behavior to reformat fennelfmt's
-own sources. `make check` also needs `fennel-ls` on `PATH`; it falls back to
-the Mason install location used by Neovim.
+override) and bundles all dependencies into the single `fennelfmt` script, so
+it does not depend on a system-wide Fennel install. The JSON dependency lives
+in `deps/json.lua` and is inlined by `--require-as-include`.
 
 Releases are cut by pushing a version tag, for example:
 
     $ git tag 0.6.0
     $ git push origin 0.6.0
 
-The `Release` workflow runs `make check`, builds the self-contained
-`fennelfmt` script, and attaches it together with the man page to the GitHub
-release.
+The `Release` workflow builds the self-contained `fennelfmt` script and
+attaches it together with the man page to the GitHub release.
 
 ## Description
 
@@ -251,7 +255,7 @@ implementation of the standard format rather than being canonical itself.
 By design the defaults are not configurable in the sense of changing how
 the formatter interprets standard Fennel: formatting choices should be
 correct other than bugs or when new features are added to Fennel itself.
-The optional `.fennelfmt.fnl` file adjusts presentation settings and lets
+The optional `.fennelfmt.json` file adjusts presentation settings and lets
 third-party macros opt into the same layout rules; see
 [Configuration](#configuration). When it comes to where the line breaks are
 inserted, it tries its best, but there are certainly cases where a human
@@ -276,12 +280,12 @@ be fixed without major changes:
 
 ## Other functionality
 
-The file `indentation.fnl` contains functionality for implementing
+The file `src/indentation.fnl` contains functionality for implementing
 heuristic-based indentation which does not use a parser. This can be
 useful for text editors where you want to be able to indent even in
 cases where the code does not parse because it's incomplete.
 
-The file `macrodebug.fnl` contains a replacement for Fennel's
+The file `src/macrodebug.fnl` contains a replacement for Fennel's
 `macrodebug` function which pretty-prints the macroexpansion using the
 full formatter.
 

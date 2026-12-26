@@ -21,7 +21,7 @@
   (print "needs formatting;")
   (print "otherwise prints the formatted file to stdout.")
   (print "")
-  (print "Configuration is read from the nearest .fennelfmt.fnl or from")
+  (print "Configuration is read from the nearest .fennelfmt.json or from")
   (print "$FENNELFMT_CONFIG. Use --config PATH to select a file explicitly.")
   (print "")
   (print "Use - or --stdin to read from standard input.")

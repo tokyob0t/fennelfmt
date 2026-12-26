@@ -34,12 +34,12 @@
       "default": 2,
       "description": "Body indentation width."
     },
-    "align-calls?": {
+    "align-calls": {
       "type": "boolean",
       "default": true,
       "description": "Align wrapped call arguments under the first argument."
     },
-    "trailing-newline?": {
+    "trailing-newline": {
       "type": "boolean",
       "default": true,
       "description": "End formatted output with a newline."
@@ -81,17 +81,17 @@
       "default": "call",
       "description": "Style for forms that match nothing else."
     },
-    "infer-macros?": {
+    "infer-macros": {
       "type": "boolean",
       "default": true,
       "description": "Infer macro styles from naming conventions."
     },
-    "sort-destructuring?": {
+    "sort-destructuring": {
       "type": "boolean",
       "default": false,
       "description": "Sort keys of destructuring tables."
     },
-    "sort-imports?": {
+    "sort-imports": {
       "type": "boolean",
       "default": false,
       "description": "Group and sort import forms."

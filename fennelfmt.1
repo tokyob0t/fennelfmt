@@ -86,14 +86,14 @@ Print the effective configuration and where each value came from, then exit.
 .SH CONFIGURATION
 
 Configuration is optional and disabled by default. Settings live in a
-.B .fennelfmt.fnl
-file written as Fennel data; it is parsed and validated, never evaluated.
+.B .fennelfmt.json
+file written as JSON; it is parsed and validated, never evaluated.
 Exactly one file is selected, without merging: the path given to
 .BR \-\-config ,
 else the path in the
 .B FENNELFMT_CONFIG
 environment variable, else the nearest
-.B .fennelfmt.fnl
+.B .fennelfmt.json
 found by walking up from the formatted file's directory. There is no
 user-level configuration file.
 .PP
@@ -107,52 +107,52 @@ shows the effective values and their provenance.
 .PP
 The available keys are:
 .TP
-.B :version
+.B version
 Config format version; must be 1.
 .TP
-.B :style
+.B style
 Preset name:
-.BR :default ,
-.BR :wide
+.BR default ,
+.BR wide
 (line length 100), or
-.BR :block
+.BR block
 (block-indented call arguments).
 .TP
-.B :line-length
+.B line-length
 Column after which calls are wrapped (default 80).
 .TP
-.B :indent
+.B indent
 Body indentation width (default 2).
 .TP
-.B :align-calls?
+.B align-calls
 Align wrapped call arguments under the first argument (default true).
 When false, continuation lines use the
-.B :indent
+.B indent
 width instead.
 .TP
-.B :trailing-newline?
+.B trailing-newline
 End formatted output with a newline (default true).
 .TP
-.B :no-comments
+.B no-comments
 Boolean equivalent of
 .BR \-\-no\-comments .
 .TP
-.B :forms
+.B forms
 Table replacing the built-in form classification table.
 .TP
-.B :extra-forms
+.B extra-forms
 Table of classifications added to the built-in table.
 .TP
-.B :form-patterns
+.B form-patterns
 Ordered list of
 .B [pattern style]
 pairs matched against form names.
 .TP
-.B :unknown-form-style
+.B unknown-form-style
 Style for forms that no table or pattern matches (default
-.BR :call ).
+.BR call ).
 .TP
-.B :infer-macros?
+.B infer-macros
 Apply the built-in
 .BR with- ,
 .BR def ,
@@ -161,11 +161,11 @@ and
 .B λ/
 naming conventions (default true).
 .TP
-.B :sort-destructuring?
+.B sort-destructuring
 Sort the keys of destructuring tables in binding positions (default false).
 Patterns that contain comments keep their original order.
 .TP
-.B :sort-imports?
+.B sort-imports
 Sort contiguous runs of top-level import forms:
 .B import-macros
 first, then
@@ -177,17 +177,17 @@ and
 each group ordered by module name (default false). Other forms end a run.
 .PP
 The classification styles are
-.BR :call ,
-.BR :body ,
-.BR :binding ,
-.BR :function ,
-.BR :match ,
-.BR :conditional ,
-.BR :threading ,
-.BR :sequence ,
-.BR :block ,
+.BR call ,
+.BR body ,
+.BR binding ,
+.BR function ,
+.BR match ,
+.BR conditional ,
+.BR threading ,
+.BR sequence ,
+.BR block ,
 and
-.BR :maybe-body .
+.BR maybe-body .
 See the README for what each one does.
 
 .SH DOCUMENTATION

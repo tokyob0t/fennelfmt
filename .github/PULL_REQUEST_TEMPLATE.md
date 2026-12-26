@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `make check` passes (tests, self-host check, and lint)
+- [ ] `make test` passes
 - [ ] `changelog.md` updated for user-visible changes
 - [ ] Docs updated (`README.md`, `format.md`, `fennelfmt.1`) when flags or
       options change

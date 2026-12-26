@@ -50,7 +50,7 @@ The indentation for `fn` and `lambda` are similar, except they accept an
 optional name before their arglist.
 
 By default, third-party macros are treated this way if their name starts
-with `def`, `with-`, `fn/`, or `λ/`. A `.fennelfmt.fnl` file can add or
+with `def`, `with-`, `fn/`, or `λ/`. A `.fennelfmt.json` file can add or
 override those classifications for macros that use different naming
 conventions; see [Configuration](#configuration).
 
@@ -114,23 +114,23 @@ be one line if the original code had them as one-liners.
 ## Configuration
 
 The line length defaults to 80 columns and can be changed with a
-`.fennelfmt.fnl` file; see the [README](README.md#configuration) for
+`.fennelfmt.json` file; see the [README](README.md#configuration) for
 discovery rules and the full list of settings. Body indentation defaults
 to 2 columns, wrapped call arguments align under the first argument, and
-output ends with a newline; `:indent`, `:align-calls?`, and
-`:trailing-newline?` change those. Configuration also lets third-party
+output ends with a newline; `indent`, `align-calls`, and
+`trailing-newline` change those. Configuration also lets third-party
 macros opt into the styles described above through `:extra-forms`,
 `:form-patterns`, and `:unknown-form-style`. The default classification
 and all other behavior match upstream `fnlfmt` exactly; a config file can
 only change what it names or overrides.
 
-`:sort-destructuring?` sorts the keys of destructuring tables in binding
-positions, and `:sort-imports?` sorts contiguous runs of top-level imports
+`sort-destructuring` sorts the keys of destructuring tables in binding
+positions, and `sort-imports` sorts contiguous runs of top-level imports
 (`import-macros`, then `require-macros`, then `require`, each by module
 name). Both are off by default; see the
 [README](README.md#sorting-destructuring-and-imports) for examples and the
 limits (patterns with comments are not sorted, and imports are never moved
 across other forms).
 
-The repository's own [`.fennelfmt.fnl`](.fennelfmt.fnl) lists every key and the
+The repository's own [`.fennelfmt.json`](.fennelfmt.json) lists every key and the
 full default classification table as a reference.

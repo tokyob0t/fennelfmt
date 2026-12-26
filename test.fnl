@@ -119,26 +119,26 @@
         sub (.. root "/sub")
         long "(print (some-function with-three arguments here to test wrapping behavior ok fine))\n"]
     (os.execute (.. "mkdir -p '" sub "'"))
-    (write-into root ".fennelfmt.fnl" "{:line-length 100}\n")
-    (write-into sub ".fennelfmt.fnl" "{:line-length 60}\n")
+    (write-into root ".fennelfmt.json" "{\"line-length\": 100}\n")
+    (write-into sub ".fennelfmt.json" "{\"line-length\": 60}\n")
     (write-into sub "x.fnl" "(foo bar)\n")
     (write-into root "long.fnl" long)
     ;; Nearest config wins; discovery walks up to the parent.
     (let [(settings _ path) (config.resolve (.. sub "/x.fnl") {})]
       (check :config/nearest-wins (= 60 settings.line-length))
-      (check :config/nearest-path (= path (.. sub "/.fennelfmt.fnl"))))
+      (check :config/nearest-path (= path (.. sub "/.fennelfmt.json"))))
     (let [(settings _ path) (config.resolve (.. root "/y.fnl") {})]
       (check :config/parent-found
              (and (= 100 settings.line-length)
-                  (= path (.. root "/.fennelfmt.fnl")))))
+                  (= path (.. root "/.fennelfmt.json")))))
     (let [(settings _ path) (config.resolve (.. sub "/x.fnl") {:no-config true})]
       (check :config/no-config (and (= 80 settings.line-length) (= nil path))))
     (let [(settings _ path) (config.resolve (.. sub "/x.fnl")
-                                            {:config (.. root "/.fennelfmt.fnl")})]
+                                            {:config (.. root "/.fennelfmt.json")})]
       (check :config/explicit (= 100 settings.line-length)))
     ;; Command line options override the config file.
     (let [(settings _) (config.resolve (.. sub "/x.fnl")
-                                       {:config (.. root "/.fennelfmt.fnl")
+                                       {:config (.. root "/.fennelfmt.json")
                                         :no-comments true})]
       (check :config/cli-precedence
              (and (= 100 settings.line-length) (= true settings.no-comments))))
@@ -147,63 +147,63 @@
                               "'"))]
       (check :cli/print-config
              (and (= 0 code)
-                  (not= nil (out:find (.. "config file: " sub "/.fennelfmt.fnl")
+                  (not= nil (out:find (.. "config file: " sub "/.fennelfmt.json")
                                       1 true))
-                  (not= nil (out:find ":line%-length%s+60")))))
+                  (not= nil (out:find "line%-length%s+60")))))
     ;; FENNELFMT_CONFIG takes precedence over discovered configs.
-    (let [(out code) (run (.. "FENNELFMT_CONFIG='" (.. root "/.fennelfmt.fnl")
+    (let [(out code) (run (.. "FENNELFMT_CONFIG='" (.. root "/.fennelfmt.json")
                               "' ./fennelfmt --print-config '" (.. sub "/x.fnl")
                               "'"))]
       (check :cli/env-config
-             (and (= 0 code) (not= nil (out:find ":line%-length%s+100")))))
-    (let [(out code) (run (.. "FENNELFMT_CONFIG='" (.. root "/.fennelfmt.fnl")
+             (and (= 0 code) (not= nil (out:find "line%-length%s+100")))))
+    (let [(out code) (run (.. "FENNELFMT_CONFIG='" (.. root "/.fennelfmt.json")
                               "' ./fennelfmt --no-config --print-config '"
                               (.. sub "/x.fnl") "'"))]
       (check :cli/env-config-overridden
-             (and (= 0 code) (not= nil (out:find ":line%-length%s+80")))))
+             (and (= 0 code) (not= nil (out:find "line%-length%s+80")))))
     ;; --config overrides FENNELFMT_CONFIG.
-    (let [(out code) (run (.. "FENNELFMT_CONFIG='" (.. root "/.fennelfmt.fnl")
+    (let [(out code) (run (.. "FENNELFMT_CONFIG='" (.. root "/.fennelfmt.json")
                               "' ./fennelfmt --config '"
-                              (.. sub "/.fennelfmt.fnl") "' --print-config '"
+                              (.. sub "/.fennelfmt.json") "' --print-config '"
                               (.. sub "/x.fnl") "'"))]
       (check :cli/config-overrides-env
-             (and (= 0 code) (not= nil (out:find ":line%-length%s+60")))))
+             (and (= 0 code) (not= nil (out:find "line%-length%s+60")))))
     ;; :line-length changes how calls are wrapped.
     (let [(out code) (run (.. "./fennelfmt --no-config '" (.. root "/long.fnl")
                               "'"))]
       (check :cli/line-length-default
              (and (= 0 code) (not= nil (out:find "ok\n" 1 true)))))
     (let [(out code) (run (.. "./fennelfmt --config '"
-                              (.. root "/.fennelfmt.fnl") "' '"
+                              (.. root "/.fennelfmt.json") "' '"
                               (.. root "/long.fnl") "'"))]
       (check :cli/line-length-config (and (= 0 code) (= out long))))
     ;; :no-comments can be set from the config file.
-    (write-into root ".fennelfmt.fnl" "{:no-comments true}\n")
+    (write-into root ".fennelfmt.json" "{\"no-comments\": true}\n")
     (write-into root "comments.fnl" "; hi\n(print 1)\n")
     (let [(out code) (run (.. "./fennelfmt '" (.. root "/comments.fnl") "'"))]
       (check :cli/config-no-comments (and (= 0 code) (= out "(print 1)\n")))
       ;; Validation fails with a location and a helpful message.
-      (let [bad (write-into root ".fennelfmt.fnl" "{:version 2}\n")
+      (let [bad (write-into root ".fennelfmt.json" "{\"version\": 2}\n")
             (out code) (run (.. "./fennelfmt --config '" bad "' --print-config"))]
         (check :config/bad-version
                (and (= 1 code)
                     (not= nil (out:find "unsupported configuration version 2" 1
                                         true)))))
-      (let [bad (write-into root ".fennelfmt.fnl" "{:oops 1}\n")
+      (let [bad (write-into root ".fennelfmt.json" "{\"oops\": 1}\n")
             (out code) (run (.. "./fennelfmt --config '" bad "' --print-config"))]
         (check :config/unknown-key
                (and (= 1 code)
-                    (not= nil (out:find "unknown configuration key :oops" 1
+                    (not= nil (out:find "unknown configuration key \"oops\"" 1
                                         true)))))
-      (let [bad (write-into root ".fennelfmt.fnl" "{:line-length :big}\n")
+      (let [bad (write-into root ".fennelfmt.json" "{\"line-length\": \"big\"}\n")
             (out code) (run (.. "./fennelfmt --config '" bad "' --print-config"))]
         (check :config/wrong-type
                (and (= 1 code)
-                    (not= nil (out:find ":line-length must be a number" 1 true)))))
-      (let [bad (write-into root ".fennelfmt.fnl" "{:line-length 100\n :oops")
+                    (not= nil (out:find "\"line-length\" must be a number" 1 true)))))
+      (let [bad (write-into root ".fennelfmt.json" "{\"line-length\": 100")
             (out code) (run (.. "./fennelfmt --config '" bad "' --print-config"))]
         (check :config/parse-error
-               (and (= 1 code) (not= nil (out:find "Parse error" 1 true)))))
+               (and (= 1 code) (not= nil (out:find "JSON parse error" 1 true)))))
       (let [(out code) (run (.. "./fennelfmt --config '"
                                 (.. root "/missing.fnl") "' --print-config"))]
         (check :config/missing-file
@@ -226,7 +226,7 @@
                                   "' ./fennelfmt --print-config '"
                                   (.. work "/x.fnl") "'"))]
           (check :config/no-user-config
-                 (and (= 0 code) (not= nil (out:find ":line%-length%s+80"))
+                 (and (= 0 code) (not= nil (out:find "line%-length%s+80"))
                       (not= nil (out:find "config file: none" 1 true)))))
         (os.execute (.. "rm -rf '" base "'")))
       (os.execute (.. "rm -rf '" root "'")))))
@@ -234,10 +234,10 @@
 (fn classification-tests []
   (let [root (tmpdir)
         file (fn [name contents] (write-into root name contents))
-        configure (fn [contents] (write-into root ".fennelfmt.fnl" contents))
+        configure (fn [contents] (write-into root ".fennelfmt.json" contents))
         format (fn [filename] (run (.. "./fennelfmt '" filename "'")))
         expect-error (fn [name contents needle]
-                       (let [path (write-into root ".fennelfmt.fnl" contents)
+                       (let [path (write-into root ".fennelfmt.json" contents)
                              (out code) (run (.. "./fennelfmt --config '" path
                                                  "' --print-config"))]
                          (check name
@@ -249,43 +249,43 @@
       (let [(out code) (run (.. "./fennelfmt --no-config '" f "'"))]
         (check :classify/default-call
                (and (= 0 code) (= out "(twiddle alpha beta gamma)\n"))))
-      (configure "{:extra-forms {:twiddle :body}}\n")
+      (configure "{\"extra-forms\": {\"twiddle\": \"body\"}}\n")
       (let [(out code) (format f)]
         (check :classify/extra-body
                (and (= 0 code) (= out "(twiddle alpha\n  beta\n  gamma)\n"))))
-      (configure "{:form-patterns [[\"^twiddle\" :body]]}\n")
+      (configure "{\"form-patterns\": [[\"^twiddle\", \"body\"]]}\n")
       (let [(out code) (format f)]
         (check :classify/pattern-body
                (and (= 0 code) (= out "(twiddle alpha\n  beta\n  gamma)\n"))))
-      (configure "{:unknown-form-style :body}\n")
+      (configure "{\"unknown-form-style\": \"body\"}\n")
       (let [(out code) (format f)]
         (check :classify/unknown-body
                (and (= 0 code) (= out "(twiddle alpha\n  beta\n  gamma)\n")))))
     ;; :forms replaces the built-in table instead of extending it.
     (let [f (file "when.fnl" "(when true\n  (print 1)\n  (print 2))\n")]
-      (configure "{:forms {}}\n")
+      (configure "{\"forms\": {}}\n")
       (let [(out code) (format f)]
         (check :classify/forms-replace
                (and (= 0 code) (= out "(when true (print 1) (print 2))\n")))))
     ;; User patterns are checked before the built-in conventions.
     (let [f (file "with.fnl"
                   "(with-foo alpha\n          beta\n          gamma)\n")]
-      (configure "{:form-patterns [[\"^with-\" :call]]}\n")
+      (configure "{\"form-patterns\": [[\"^with-\", \"call\"]]}\n")
       (let [(out code) (format f)]
         (check :classify/pattern-override
                (and (= 0 code) (= out "(with-foo alpha beta gamma)\n"))))
-      (configure "{:infer-macros? false}\n")
+      (configure "{\"infer-macros\": false}\n")
       (let [(out code) (format f)]
         (check :classify/no-inference
                (and (= 0 code) (= out "(with-foo alpha beta gamma)\n")))))
     ;; The other styles map to the formatter's existing behaviors.
     (let [f (file "function.fnl" "(my-fn foo [x y]\n  (print x))\n")]
-      (configure "{:extra-forms {:my-fn :function}}\n")
+      (configure "{\"extra-forms\": {\"my-fn\": \"function\"}}\n")
       (let [(out code) (format f)]
         (check :classify/function-style
                (and (= 0 code) (= out "(my-fn foo [x y]\n  (print x))\n")))))
     (let [f (file "binding.fnl" "(my-let [x 1 y 2]\n  (print x))\n")]
-      (configure "{:extra-forms {:my-let :binding}}\n")
+      (configure "{\"extra-forms\": {\"my-let\": \"binding\"}}\n")
       (let [(out code) (format f)]
         (check :classify/binding-style
                (and (= 0 code) (= out "(my-let [x 1 y 2]\n  (print x))\n")))))
@@ -294,25 +294,25 @@
                                     {:extra-forms {:twiddle :body}})]
       (check :classify/indent-body (= result "(twiddle alpha\n  beta)\n")))
     (let [f (file "indent.fnl" "(twiddle alpha\nbeta)\n")]
-      (configure "{:extra-forms {:twiddle :body}}\n")
+      (configure "{\"extra-forms\": {\"twiddle\": \"body\"}}\n")
       (let [(out code) (run (.. "./fennelfmt --indent '" f "'"))]
         (check :classify/cli-indent
                (and (= 0 code) (= out "(twiddle alpha\n  beta)\n")))))
     ;; --print-config exposes the new keys.
-    (configure "{:extra-forms {:twiddle :body} :unknown-form-style :body}\n")
+    (configure "{\"extra-forms\": {\"twiddle\": \"body\"}, \"unknown-form-style\": \"body\"}\n")
     (let [(out code) (run (.. "./fennelfmt --print-config '"
                               (.. root "/twiddle.fnl") "'"))]
       (check :classify/print-config
-             (and (= 0 code) (not= nil (out:find ":extra-forms" 1 true))
+             (and (= 0 code) (not= nil (out:find "extra-forms" 1 true))
                   (not= nil (out:find "twiddle" 1 true))
-                  (not= nil (out:find ":unknown-form-style" 1 true)))))
-    (expect-error :classify/bad-form-style "{:extra-forms {:twiddle :bogus}}\n"
+                  (not= nil (out:find "unknown-form-style" 1 true)))))
+    (expect-error :classify/bad-form-style "{\"extra-forms\": {\"twiddle\": \"bogus\"}}\n"
                   "unknown style")
-    (expect-error :classify/bad-unknown-style "{:unknown-form-style :bogus}\n"
+    (expect-error :classify/bad-unknown-style "{\"unknown-form-style\": \"bogus\"}\n"
                   "unknown form style")
-    (expect-error :classify/bad-pattern "{:form-patterns [[\"[\" :body]]}\n"
+    (expect-error :classify/bad-pattern "{\"form-patterns\": [[\"[\", \"body\"]]}\n"
                   "not a valid Lua pattern")
-    (expect-error :classify/bad-infer "{:infer-macros? 1}\n"
+    (expect-error :classify/bad-infer "{\"infer-macros\": 1}\n"
                   "must be a boolean")
     (os.execute (.. "rm -rf '" root "'"))))
 
@@ -463,12 +463,12 @@
              (= once (format-with once imports))))
     ;; The options are read from the config file selected by the CLI.
     (let [configure (fn [contents]
-                      (write-into root ".fennelfmt.fnl" contents))
+                      (write-into root ".fennelfmt.json" contents))
           target (file "cli.fnl"
                        (.. "(local b (require :b))\n"
                            "(local a (require :a))\n"
                            "(local {:z zzz :a aaa} x)\n"))]
-      (configure "{:version 1 :sort-destructuring? true :sort-imports? true}\n")
+      (configure "{\"version\": 1, \"sort-destructuring\": true, \"sort-imports\": true}\n")
       (let [(out code) (format target)]
         (check :sorting/config-cli
                (and (= 0 code)
@@ -476,22 +476,22 @@
                        (.. "(local a (require :a))\n"
                            "(local b (require :b))\n"
                            "(local {:a aaa :z zzz} x)\n")))))
-      (configure "{:version 1 :sort-imports? 1}\n")
+      (configure "{\"version\": 1, \"sort-imports\": 1}\n")
       (let [(out code) (format target)]
         (check :sorting/config-validation
                (and (= 1 code) (not= nil (out:find "must be a boolean" 1 true)))))
-      (configure "{:version 1}\n")
+      (configure "{\"version\": 1}\n")
       (let [(out code) (run (.. "./fennelfmt --print-config '" target "'"))]
         (check :sorting/print-config
                (and (= 0 code)
-                    (not= nil (out:find ":sort-destructuring?" 1 true))
-                    (not= nil (out:find ":sort-imports?" 1 true))))))
+                    (not= nil (out:find "sort-destructuring?" 1 true))
+                    (not= nil (out:find "sort-imports?" 1 true))))))
     (os.execute (.. "rm -rf '" root "'"))))
 
 (fn option-tests []
   (let [root (tmpdir)
         file (fn [name contents] (write-into root name contents))
-        configure (fn [contents] (write-into root ".fennelfmt.fnl" contents))
+        configure (fn [contents] (write-into root ".fennelfmt.json" contents))
         format (fn [filename] (run (.. "./fennelfmt '" filename "'")))
         long-call (.. "(some-function aaaaaaaaaaaaaaaaaaaaaaaa "
                       "bbbbbbbbbbbbbbbbbbbbbbbb " "cccccccccccccccccccccccc)\n")
@@ -502,7 +502,7 @@
                   "bbbbbbbbbbbbbbbbbbbbbbbb\n" "  cccccccccccccccccccccccc)\n")]
     ;; Body indentation width.
     (let [f (file "indent.fnl" "(when true\n  (print 1))\n")]
-      (configure "{:indent 4}\n")
+      (configure "{\"indent\": 4}\n")
       (let [(out code) (format f)]
         (check :options/indent
                (and (= 0 code) (= out "(when true\n    (print 1))\n")))))
@@ -520,16 +520,16 @@
           indent4 (.. "(local example {:field (let [my-value1 1\n"
                       (string.rep " " 29) "my-value2 2]\n" (string.rep " " 27)
                       "[my-value1 my-value2])})\n")]
-      (configure "{:indent 1}\n")
+      (configure "{\"indent\": 1}\n")
       (let [(out code) (format f)]
         (check :options/binding-indent1 (and (= 0 code) (= out indent1))))
-      (configure "{:indent 4}\n")
+      (configure "{\"indent\": 4}\n")
       (let [(out code) (format f)]
         (check :options/binding-indent4 (and (= 0 code) (= out indent4)))))
     ;; One-per-line forms align under the first argument, independent of
     ;; :indent.
     (let [f (file "if.fnl" "(if condition\n  (do-a)\n  (do-b))\n")]
-      (configure "{:indent 4}\n")
+      (configure "{\"indent\": 4}\n")
       (let [(out code) (format f)]
         (check :options/one-per-line-indent
                (and (= 0 code)
@@ -540,43 +540,43 @@
                       (string.rep " " 12) "(+ a b)))\n"))
           expected (.. "(local x #(let [a 1\n" (string.rep " " 16) "b 2]\n"
                        (string.rep " " 11) "(+ a b)))\n")]
-      (configure "{:indent 1}\n")
+      (configure "{\"indent\": 1}\n")
       (let [(out code) (format f)]
         (check :options/binding-hashfn (and (= 0 code) (= out expected)))))
     ;; Call wrapping: aligned (default) vs block-indented.
     (let [f (file "long.fnl" long-call)]
       (let [(out code) (run (.. "./fennelfmt --no-config '" f "'"))]
         (check :options/align-default (and (= 0 code) (= out aligned))))
-      (configure "{:align-calls? false}\n")
+      (configure "{\"align-calls\": false}\n")
       (let [(out code) (format f)]
         (check :options/align-block (and (= 0 code) (= out block))))
-      (configure "{:style :block}\n")
+      (configure "{\"style\": \"block\"}\n")
       (let [(out code) (format f)]
         (check :options/preset-block (and (= 0 code) (= out block))))
-      (configure "{:style :wide}\n")
+      (configure "{\"style\": \"wide\"}\n")
       (let [(out code) (format f)]
         (check :options/preset-wide (and (= 0 code) (= out long-call)))))
     ;; Trailing newline control.
     (let [f (file "newline.fnl" "(print 1)\n")]
-      (configure "{:trailing-newline? false}\n")
+      (configure "{\"trailing-newline\": false}\n")
       (let [(out code) (format f)]
         (check :options/no-trailing-newline
                (and (= 0 code) (= out "(print 1)")))))
     (let [(result _) (indent.indent "(print 1)\n" {:trailing-newline? false})]
       (check :options/indent-no-trailing-newline (= result "(print 1)")))
     ;; The new options appear in --print-config.
-    (configure "{:indent 4 :align-calls? false}\n")
+    (configure "{\"indent\": 4, \"align-calls\": false}\n")
     (let [(out code) (run (.. "./fennelfmt --print-config '"
                               (.. root "/long.fnl") "'"))]
       (check :options/print-config
-             (and (= 0 code) (not= nil (out:find ":indent" 1 true))
-                  (not= nil (out:find ":align-calls?" 1 true)))))
+             (and (= 0 code) (not= nil (out:find "indent" 1 true))
+                  (not= nil (out:find "align-calls?" 1 true)))))
     ;; Validation.
-    (let [path (write-into root ".fennelfmt.fnl" "{:indent 0}\n")
+    (let [path (write-into root ".fennelfmt.json" "{\"indent\": 0}\n")
           (out code) (run (.. "./fennelfmt --config '" path "' --print-config"))]
       (check :options/bad-indent
              (and (= 1 code) (not= nil (out:find "integer >= 1" 1 true)))))
-    (let [path (write-into root ".fennelfmt.fnl" "{:align-calls? 1}\n")
+    (let [path (write-into root ".fennelfmt.json" "{\"align-calls\": 1}\n")
           (out code) (run (.. "./fennelfmt --config '" path "' --print-config"))]
       (check :options/bad-align
              (and (= 1 code) (not= nil (out:find "must be a boolean" 1 true)))))

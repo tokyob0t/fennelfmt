@@ -4,8 +4,8 @@
   "style": "default",
   "line-length": 80,
   "indent": 2,
-  "align-calls?": true,
-  "trailing-newline?": true,
+  "align-calls": true,
+  "trailing-newline": true,
   "no-comments": false,
   "forms": {
     "->": "threading",
@@ -40,7 +40,7 @@
   "extra-forms": {},
   "form-patterns": [],
   "unknown-form-style": "call",
-  "infer-macros?": true,
-  "sort-destructuring?": false,
-  "sort-imports?": false
+  "infer-macros": true,
+  "sort-destructuring": false,
+  "sort-imports": false
 }

@@ -1,5 +1,18 @@
 # History of user-visible changes
 
+## Unreleased
+
+* Migrate project configuration to JSON. The config file is now
+  `.fennelfmt.json` and uses plain keys without special characters, e.g.
+  `line-length`, `align-calls`, `trailing-newline`, `infer-macros`,
+  `sort-destructuring`, and `sort-imports`. Fennel config files
+  (`.fennelfmt.fnl`) are no longer read.
+* Add `docs/fennelfmt.schema.json` for editor autocompletion of
+  `.fennelfmt.json`.
+* Move source modules into `src/` and build the `fennelfmt` executable as a
+  single self-contained bundle with `--require-as-include`, inlining the JSON
+  dependency from `deps/json.lua`.
+
 ## 0.7.1 / 2026-12-07
 
 * Keep a table's closing brace out of a trailing comment. When the last pair

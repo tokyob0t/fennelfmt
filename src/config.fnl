@@ -10,9 +10,10 @@
 
 (local fennel (require :fennel))
 (local classify (require :classify))
+(local json (require :json))
 
 (local project-name :fennelfmt)
-(local config-filename (.. "." project-name ".fnl"))
+(local config-filename (.. "." project-name ".json"))
 (local env-var (.. (string.upper project-name) "_CONFIG"))
 
 (local defaults {:version 1
@@ -48,7 +49,8 @@
                    :unknown-form-style :string
                    :infer-macros? :boolean
                    :sort-destructuring? :boolean
-                   :sort-imports? :boolean})
+                   :sort-imports? :boolean
+                   :$schema :string})
 
 (fn file-exists? [path]
   (let [f (io.open path :r)]
@@ -87,23 +89,36 @@
 
 (local parse-cache {})
 
+(fn normalize-key [k]
+  (if (= :string (type k))
+      (if (. valid-keys k)
+          k
+          (let [question (.. k "?")]
+            (if (. valid-keys question)
+                question
+                k)))
+      k))
+
+(fn normalize [value]
+  (if (= :table (type value))
+      (let [out {}]
+        (each [k v (pairs value)]
+          (tset out (normalize-key k) (normalize v)))
+        out)
+      value))
+
 (fn parse-file [path]
   (let [file (or (io.open path :r) (error (.. "cannot read " path)))
         contents (file:read :*all)]
     (file:close)
-    (let [parser (fennel.parser (fennel.stringStream contents) path)
-          forms []]
-      (each [ok? form parser]
-        (if ok?
-            (table.insert forms form)
-            (error (tostring form) 0)))
-      (case (length forms)
-        0 {}
-        1 (let [config (. forms 1)]
-            (if (= :table (type config))
-                config
-                (error (.. path ": configuration must be a single table") 0)))
-        _ (error (.. path ": configuration must be a single table") 0)))))
+    (let [(ok? parsed) (pcall json.decode contents)]
+      (when (not ok?)
+        (let [msg (tostring parsed)
+              clean (or (msg:match "^.-:%d+: (.*)$") msg)]
+          (error (.. path ": JSON parse error: " clean) 0)))
+      (when (or (not= :table (type parsed)) (not= nil (. parsed 1)))
+        (error (.. path ": configuration must be a JSON object") 0))
+      (normalize parsed))))
 
 (fn load [path]
   (or (. parse-cache path) (let [config (parse-file path)]
@@ -115,73 +130,75 @@
     (table.sort)))
 
 (fn style-names []
-  (table.concat (icollect [_ style (ipairs classify.styles)]
-                  (.. ":" style)) " "))
+  (table.concat classify.styles " "))
 
 (fn validate-forms [forms loc key]
   (each [name style (pairs forms)]
     (when (not= :string (type name))
-      (error (.. loc ": :" key " keys must be strings, got " (type name)) 0))
+      (error (.. loc ": \"" key "\" keys must be strings, got "
+                 (type name)) 0))
     (when (not (classify.valid-style? style))
-      (error (.. loc ": :" key " :" name " has unknown style "
-                 (fennel.view style) "; valid styles: " (style-names))
+      (error (.. loc ": \"" key "\" \"" name "\" has unknown style \""
+                 (tostring style) "\"; valid styles: " (style-names))
              0))))
 
 (fn validate-patterns [patterns loc]
   (each [i pair (ipairs patterns)]
     (when (or (not= :table (type pair)) (not= 2 (length pair)))
-      (error (.. loc ": :form-patterns entry " i
-                 " must be a [pattern style] pair") 0))
+      (error (.. loc ": \"form-patterns\" entry " i
+                 " must be a [pattern, style] pair") 0))
     (let [pattern (. pair 1)
           style (. pair 2)]
       (when (not= :string (type pattern))
-        (error (.. loc ": :form-patterns entry " i
+        (error (.. loc ": \"form-patterns\" entry " i
                    " pattern must be a string, got " (type pattern))
                0))
       (when (not (pcall string.find "" pattern))
-        (error (.. loc ": :form-patterns entry " i
+        (error (.. loc ": \"form-patterns\" entry " i
                    " is not a valid Lua pattern: " pattern) 0))
       (when (not (classify.valid-style? style))
-        (error (.. loc ": :form-patterns entry " i " has unknown style "
-                   (fennel.view style) "; valid styles: " (style-names))
+        (error (.. loc ": \"form-patterns\" entry " i " has unknown style \""
+                   (tostring style) "\"; valid styles: " (style-names))
                0)))))
 
 (fn validate [config path]
-  (let [source (fennel.ast-source config)
-        loc (.. (or source.filename path) ":" (or source.line 1))]
+  (let [loc path]
     (each [key value (pairs config)]
       (let [kind (. valid-keys key)]
         (if (not kind)
-            (error (.. loc ": unknown configuration key :" key "; valid keys: "
-                       (table.concat (icollect [_ k (ipairs (sorted-keys valid-keys))]
-                                       (.. ":" k))
-                                     " ")) 0)
+            (error (.. loc ": unknown configuration key \"" key "\"; valid keys: "
+                       (table.concat
+                        (icollect [_ k (ipairs (sorted-keys valid-keys))]
+                          (.. "\"" k "\""))
+                        " ")) 0)
+            (= key :$schema)
+            nil
             (not= kind (type value))
-            (error (.. loc ": :" key " must be a " kind ", got " (type value))
-                   0)
+            (error (.. loc ": \"" key "\" must be a " kind ", got "
+                       (type value)) 0)
             (= key :version)
             (when (not= 1 value)
               (error (.. loc ": unsupported configuration version " value
                          "; expected 1") 0))
             (= key :style)
             (when (not (. presets value))
-              (error (.. loc ": unknown preset :" value "; available: :"
-                         (table.concat (sorted-keys presets) " :"))
+              (error (.. loc ": unknown preset \"" value "\"; available: "
+                         (table.concat (sorted-keys presets) " "))
                      0))
             (= key :line-length)
             (when (or (not= value (math.floor value)) (< value 20))
-              (error (.. loc ": :line-length must be an integer >= 20") 0))
+              (error (.. loc ": \"line-length\" must be an integer >= 20") 0))
             (= key :indent)
             (when (or (not= value (math.floor value)) (< value 1))
-              (error (.. loc ": :indent must be an integer >= 1") 0))
+              (error (.. loc ": \"indent\" must be an integer >= 1") 0))
             (or (= key :forms) (= key :extra-forms))
             (validate-forms value loc key)
             (= key :form-patterns)
             (validate-patterns value loc)
             (= key :unknown-form-style)
             (when (not (classify.valid-style? value))
-              (error (.. loc ": unknown form style " (fennel.view value)
-                         "; valid styles: " (style-names))
+              (error (.. loc ": unknown form style \"" (tostring value)
+                         "\"; valid styles: " (style-names))
                      0))))))
   config)
 
@@ -212,8 +229,9 @@ file, command line."
       (tset settings key value)
       (tset source key (.. "preset :" preset-name)))
     (each [key value (pairs config)]
-      (tset settings key value)
-      (tset source key path))
+      (when (not= key :$schema)
+        (tset settings key value)
+        (tset source key path)))
     (each [key value (pairs options)]
       (when (. valid-keys key)
         (tset settings key value)
@@ -246,7 +264,7 @@ file, command line."
             rendered (if (= nil value) "built-in" (fennel.view value))
             origin (or (. source key) "built-in")]
         (table.insert lines
-                      (.. "  :" key (string.rep " " (- width (length key)))
+                      (.. "  " key (string.rep " " (- width (length key)))
                           "  " rendered "  (" origin ")"))))
     (table.concat lines "\n")))
 
