@@ -2,8 +2,9 @@ LUA ?= lua
 LUA_VERSION ?= $(shell $(LUA) -e 'v=_VERSION:gsub("^Lua *","");print(v)')
 FENNEL ?= ./fennel
 FENNEL_OPTS ?= --require-as-include
-# Prefer the vendored Fennel over any system-wide install.
-FENNEL_ENV ?= LUA_PATH="$(CURDIR)/?.lua;;"
+SRC_DIR ?= src
+# Prefer the vendored Fennel and local src modules over system-wide installs.
+FENNEL_ENV ?= LUA_PATH="$(CURDIR)/?.lua;$(CURDIR)/$(SRC_DIR)/?.lua;;" FENNEL_PATH="$(CURDIR)/?.fnl;$(CURDIR)/$(SRC_DIR)/?.fnl;;"
 
 DESTDIR ?=
 PREFIX ?= /usr/local
@@ -14,27 +15,27 @@ LUA_LIB_DIR ?= $(PREFIX)/share/lua/$(LUA_VERSION)
 FENNEL_LS ?= $(shell command -v fennel-ls 2>/dev/null \
 	|| echo $(HOME)/.local/share/nvim/mason/bin/fennel-ls)
 
-SRC=cli.fnl fennelfmt.fnl indentation.fnl config.fnl classify.fnl diff.fnl
-SELF_HOSTED=fennelfmt.fnl cli.fnl indentation.fnl config.fnl classify.fnl diff.fnl macrodebug.fnl test.fnl .fennelfmt.fnl
+SRC=$(SRC_DIR)/cli.fnl $(SRC_DIR)/fennelfmt.fnl $(SRC_DIR)/indentation.fnl $(SRC_DIR)/config.fnl $(SRC_DIR)/classify.fnl $(SRC_DIR)/diff.fnl
+SELF_HOSTED=$(SRC_DIR)/fennelfmt.fnl $(SRC_DIR)/cli.fnl $(SRC_DIR)/indentation.fnl $(SRC_DIR)/config.fnl $(SRC_DIR)/classify.fnl $(SRC_DIR)/diff.fnl $(SRC_DIR)/macrodebug.fnl test.fnl .fennelfmt.fnl
 
 fennelfmt: $(SRC)
 	echo "#!/usr/bin/env $(LUA)" > $@
-	$(FENNEL_ENV) $(FENNEL) $(FENNEL_OPTS) --compile $< >> $@
+	$(FENNEL_ENV) $(FENNEL) $(FENNEL_OPTS) --compile $(SRC_DIR)/cli.fnl >> $@
 	chmod +x $@
 
-fennelfmt.lua: fennelfmt.fnl
+fennelfmt.lua: $(SRC_DIR)/fennelfmt.fnl
 	$(FENNEL_ENV) $(FENNEL) --compile $< > $@
 
-indentation.lua: indentation.fnl
+indentation.lua: $(SRC_DIR)/indentation.fnl
 	$(FENNEL_ENV) $(FENNEL) --compile $< > $@
 
-config.lua: config.fnl
+config.lua: $(SRC_DIR)/config.fnl
 	$(FENNEL_ENV) $(FENNEL) --compile $< > $@
 
-classify.lua: classify.fnl
+classify.lua: $(SRC_DIR)/classify.fnl
 	$(FENNEL_ENV) $(FENNEL) --compile $< > $@
 
-diff.lua: diff.fnl
+diff.lua: $(SRC_DIR)/diff.fnl
 	$(FENNEL_ENV) $(FENNEL) --compile $< > $@
 
 selfhost: fennelfmt
@@ -46,13 +47,9 @@ fennel: ../fennel/fennel ; cp $< $@
 
 test: fennelfmt fennelfmt.lua indentation.lua config.lua classify.lua diff.lua
 	$(FENNEL_ENV) $(FENNEL) test.fnl
-count: ; cloc fennelfmt.fnl
+count: ; cloc $(SRC_DIR)/fennelfmt.fnl
 clean: ; rm -f fennelfmt fennelfmt.lua indentation.lua config.lua classify.lua diff.lua
 lint: ; $(FENNEL_LS) --lint $(SRC)
-
-check: test
-	./fennelfmt --check $(SELF_HOSTED)
-	$(FENNEL_LS) --lint $(SRC)
 
 install: fennelfmt fennelfmt.lua indentation.lua config.lua classify.lua diff.lua
 	mkdir -p $(DESTDIR)$(BIN_DIR) && cp fennelfmt $(DESTDIR)$(BIN_DIR)/
