@@ -5,8 +5,10 @@ Format your Fennel!
 > **This is a fork.** Upstream is
 > [`~technomancy/fnlfmt`](https://git.sr.ht/~technomancy/fnlfmt) on SourceHut.
 > This fork is maintained by [@tokyob0t](https://github.com/tokyob0t) at
-> <https://github.com/tokyob0t/fennelfmt> and adds opt-in configuration while
-> keeping the upstream defaults unchanged. See [Fork notes](#fork-notes).
+> <https://github.com/tokyob0t/fennelfmt> and adds configuration plus
+> opinionated defaults that diverge from upstream (compact one-space bodies,
+> block-indented calls, enabled sorting of destructuring and imports, and
+> apostrophe quote sugar). See [Fork notes](#fork-notes).
 
 ## Usage
 
@@ -95,6 +97,14 @@ parsed and validated, never evaluated:
   "quote-style": "apostrophe"
 }
 ```
+
+These defaults deliberately diverge from upstream `fnlfmt`: one-space bodies
+and block-indented calls keep nested code compact and continuation lines
+stable, sorting destructuring keys and import groups makes output
+deterministic, and apostrophe quote sugar uses the conventional Fennel quote
+shorthand. To restore the upstream style, set `"indent": 2`,
+`"align-calls": true`, `"sort-destructuring": false`,
+`"sort-imports": false`, and `"quote-style": "backtick"`.
 
 One config file is selected, without merging:
 
@@ -255,12 +265,13 @@ support in cases where for whatever reason the editor functionality
 cannot be used. This means that `fennelfmt` should be treated as one
 implementation of the standard format rather than being canonical itself.
 
-By design the defaults are not configurable in the sense of changing how
-the formatter interprets standard Fennel: formatting choices should be
-correct other than bugs or when new features are added to Fennel itself.
-The optional `.fennelfmt.json` file adjusts presentation settings and lets
-third-party macros opt into the same layout rules; see
-[Configuration](#configuration). When it comes to where the line breaks are
+The presentation defaults are fennelfmt's own: one-space bodies and
+block-indented wraps keep nested code compact and stable, sorting makes
+destructuring and imports deterministic, and apostrophe quote sugar matches
+common Fennel style. The formatter still aims to be correct for standard
+Fennel; the optional `.fennelfmt.json` file adjusts those presentation
+settings (and can restore the upstream style) and lets third-party macros
+opt into the same layout rules; see [Configuration](#configuration). When it comes to where the line breaks are
 inserted, it tries its best, but there are certainly cases where a human
 could do better. Sometimes when it comes to line breaks it will defer to the
 existing code where possible.
@@ -307,8 +318,11 @@ Remote layout:
 
 ### Divergence policy
 
-* Defaults stay byte-for-byte compatible with upstream. New behavior is
-  opt-in through configuration, never enabled by accident.
+* Defaults intentionally diverge from upstream: one-space bodies,
+  block-indented wrapped calls, destructuring and import sorting enabled, and
+  apostrophe quote sugar. These defaults keep nested code compact, make
+  ordering deterministic, and use common Fennel conventions; configuration
+  can restore the upstream style.
 * All work happens on feature branches and lands on `main` through pull
   requests, even for small changes.
 * Fork-specific changes are kept as isolated as possible so upstream patches

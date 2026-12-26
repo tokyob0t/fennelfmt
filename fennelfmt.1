@@ -221,7 +221,14 @@ shorthand notation where possible.
 Calls are formatted differently depending on whether they are calling
 a regular function/macro or whether they're calling a special macro
 which is known to have a body; in the latter case every element is
-given its own line, usually indented 2 spaces in.
+given its own line, indented by the configured
+.B indent
+width (one space by default). Wrapped call arguments are block-indented
+by default too; set
+.B align-calls
+to true to align continuation lines under the first argument instead.
+Block indentation and one-space bodies keep nested code compact and
+continuation lines stable regardless of callee width.
 .PP
 Forms calling match and if are treated differently; if possible it
 will attempt to pair off their pattern/condition clauses with the body
@@ -236,6 +243,13 @@ the line length limit.
 Strings are formatted using :colon-notation where possible, unless
 they consist entirely of punctuation.
 .PP
+Quote sugar is rendered with an apostrophe by default, the conventional
+Fennel shorthand; set
+.B quote-style
+to
+.B backtick
+to use a backtick instead.
+.PP
 Trailing comments stay on the line where they were written. When
 several key/value pairs in a table have trailing comments, they are
 aligned in one column; comments that start their own line keep their
@@ -248,11 +262,12 @@ body form get empty lines spacing them out as well.
 Similarly if forms and arrow forms will occasionally be allowed to
 be one line if the original code had them as one-liners.
 .PP
-By design the defaults are not configurable in the sense of changing how
-the formatter interprets code; the indentation should be considered
-canonical other than bugs or when new features are added to Fennel itself.
-The optional configuration file only adjusts presentation settings such as
-the line length; see the CONFIGURATION section above.
+The default presentation diverges from upstream fnlfmt: bodies are indented
+one space, wrapped calls are block-indented, destructuring and imports are
+sorted, and quote sugar uses an apostrophe. These defaults keep deeply nested
+code compact, make ordering deterministic, and follow common Fennel style.
+The optional configuration file can adjust those presentation settings or
+restore the upstream style; see the CONFIGURATION section above.
 
 .SH KNOWN ISSUES
 

@@ -25,25 +25,38 @@ There are three ways that calls (aka lists) can be formatted. The
 default style used for functions and most macros is to put successive
 arguments on the same line as the first, up till the point where the
 arguments exceed the line length (80 columns by default; see
-[Configuration](#configuration)), at which a new line is started which
-lines up with the first argument:
+[Configuration](#configuration)). Wrapped arguments are then block-indented
+by `indent` (one space by default):
 
 ```fennel
-(call-me-maybe included-data excluded-data filtering-function 
+(call-me-maybe included-data excluded-data filtering-function
+ extra-optional-data)
+```
+
+Block indentation is the default because it keeps continuation lines
+compact and stable regardless of how long the callee or first argument is,
+which matters most in deeply nested code. Upstream `fnlfmt` aligns wrapped
+arguments under the first argument instead; set `"align-calls": true` to
+opt into that style:
+
+```fennel
+(call-me-maybe included-data excluded-data filtering-function
                extra-optional-data)
 ```
 
 The second style is that of macros that take "body" arguments; for
 example `let` or `when` treat their first argument specially, but then
-all arguments past that are indented two spaces in.
+all arguments past that are indented by `indent` (one space by default).
+One-space bodies keep nested forms compact and limit horizontal drift; set
+`"indent": 2` to get upstream's two-space bodies.
 
 ```fennel
 (let [escape? (and options.escape-newlines?
-                   (< (length str) (- options.line-length indent)))
+               (< (length str) (- options.line-length indent)))
       escs (setmetatable codes {:__index #(: "\\%03d" :format ($2:byte))})]
-  (when debug?
-    (print "escaping string:" (fennel.view escs)))
-  (.. "\"" (str:gsub "[%c\\\"]" escs) "\""))
+ (when debug?
+  (print "escaping string:" (fennel.view escs)))
+ (.. "\"" (str:gsub "[%c\\\"]" escs) "\""))
 ```
 
 The indentation for `fn` and `lambda` are similar, except they accept an
@@ -57,14 +70,17 @@ conventions; see [Configuration](#configuration).
 Finally `if` and the `case` family are treated differently; if possible it
 will attempt to pair off their pattern/condition clauses with the body
 on the same line. If that can't fit, it falls back to one-form-per-line.
+`if` pairs still align under the condition even when `align-calls` is false,
+because the condition is the anchor of the form; `case`/`match` clauses use
+the body indent instead.
 
 ```fennel
 (case (pcall require :fennelfmt)
-  (fmt-ok {: fennelfmt}) fennelfmt
-  _ (->> (case (pcall require :fennel)
-           (ok {: view}) view
-           tostring)
-         (warn "Failed to load fennelfmt; try checking package.path")))
+ (fmt-ok {: fennelfmt}) fennelfmt
+ _ (->> (case (pcall require :fennel)
+         (ok {: view}) view
+         tostring)
+        (warn "Failed to load fennelfmt; try checking package.path")))
 
 (if (not b) nil
     done? (values true retval)
@@ -72,15 +88,15 @@ on the same line. If that can't fit, it falls back to one-form-per-line.
 
 ;; [...]
 
-            (if (break-pair? pair-wise? non-comment-count viewed
-                             (. bindings (+ i 1)) (. bindings (+ i 2)) indent)
-                (do
-                  (table.insert out (.. "\n" (string.rep " " start-indent)))
-                  (set indent start-indent))
-                continue?
-                (do
-                  (set indent (+ indent 1 (last-line-length viewed)))
-                  (table.insert out " ")))
+(if (break-pair? pair-wise? non-comment-count viewed (. bindings (+ i 1))
+     (. bindings (+ i 2)) indent)
+    (do
+     (table.insert out (.. "\n" (string.rep " " start-indent)))
+     (set indent start-indent))
+    continue?
+    (do
+     (set indent (+ indent 1 (last-line-length viewed)))
+     (table.insert out " ")))
 ```
 
 ## Sometimes It Depends
@@ -116,23 +132,29 @@ be one line if the original code had them as one-liners.
 The line length defaults to 80 columns and can be changed with a
 `.fennelfmt.json` file; see the [README](README.md#configuration) for
 discovery rules and the full list of settings. Body indentation defaults
-to 1 column, wrapped call arguments are block-indented, and output ends
-with a newline; `indent`, `align-calls`, and `trailing-newline` change
-those. Configuration also lets third-party macros opt into the styles
-described above through `extra-forms`, `form-patterns`, and
-`unknown-form-style`. The default classification is inherited from upstream
-`fnlfmt`, while indentation, call alignment, sorting, and quote style have
-their own fennelfmt defaults; a config file can change what it names or
-overrides.
+to 1 column and wrapped call arguments are block-indented, keeping nested
+code compact and continuation lines stable; `indent`, `align-calls`, and
+`trailing-newline` change those. Output ends with a newline by default.
+Configuration also lets third-party macros opt into the styles described
+above through `extra-forms`, `form-patterns`, and `unknown-form-style`. The
+default classification is inherited from upstream `fnlfmt`, while
+indentation, call alignment, sorting, and quote style have their own
+fennelfmt defaults; a config file can change what it names or overrides.
 
 `sort-destructuring` sorts the keys of destructuring tables in binding
 positions, and `sort-imports` sorts contiguous runs of top-level imports
 (`import-macros`, then `require-macros`, then `require`, each by module
-name). Both are enabled by default; set them to `false` to disable them.
-See the
+name). Both are enabled by default so that destructuring keys and import
+groups have a deterministic order across a codebase; set them to `false`
+to disable them. See the
 [README](README.md#sorting-destructuring-and-imports) for examples and the
 limits (patterns with comments are not sorted, and imports are never moved
 across other forms).
+
+`quote-style` selects the character used for quote sugar: `"apostrophe"`
+(the default, `'x`) or `"backtick"` (`` `x ``). Apostrophe is the default
+because `'x` is the conventional, most compact Fennel quote shorthand; both
+forms parse to the same `(quote ...)` form.
 
 The repository's own [`.fennelfmt.json`](.fennelfmt.json) lists every key and the
 full default classification table as a reference.
