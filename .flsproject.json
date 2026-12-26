@@ -1,0 +1,8 @@
+{
+    "$schema": "https://raw.githubusercontent.com/tokyob0t/fennel-language-server/master/docs/flsproject.schema.json",
+    "lua-version": "intersection",
+    "lints": {
+        "not-enough-arguments": true,
+        "no-decreasing-comparison": true
+    }
+}
