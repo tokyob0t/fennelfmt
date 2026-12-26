@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/tokyob0t/fennelfmt/main/docs/fennelfmt.schema.json",
+  "title": "fennelfmt configuration",
+  "description": "Configuration for fennelfmt in .fennelfmt.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "JSON Schema URL for .fennelfmt.json."
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "default": 1,
+      "description": "Config format version; must be 1."
+    },
+    "style": {
+      "type": "string",
+      "enum": ["default", "wide", "block"],
+      "default": "default",
+      "description": "Preset style bundle."
+    },
+    "line-length": {
+      "type": "integer",
+      "minimum": 20,
+      "default": 80,
+      "description": "Column after which calls are wrapped."
+    },
+    "indent": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2,
+      "description": "Body indentation width."
+    },
+    "align-calls?": {
+      "type": "boolean",
+      "default": true,
+      "description": "Align wrapped call arguments under the first argument."
+    },
+    "trailing-newline?": {
+      "type": "boolean",
+      "default": true,
+      "description": "End formatted output with a newline."
+    },
+    "no-comments": {
+      "type": "boolean",
+      "default": false,
+      "description": "Strip comments from formatted output."
+    },
+    "forms": {
+      "type": "object",
+      "description": "Replace the built-in form classification table.",
+      "additionalProperties": { "$ref": "#/$defs/style" },
+      "default": {}
+    },
+    "extra-forms": {
+      "type": "object",
+      "description": "Add or override form classifications.",
+      "additionalProperties": { "$ref": "#/$defs/style" },
+      "default": {}
+    },
+    "form-patterns": {
+      "type": "array",
+      "description": "Ordered [pattern, style] pairs for matching form names.",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          { "type": "string", "description": "Lua pattern matched against the form name." },
+          { "$ref": "#/$defs/style" }
+        ],
+        "items": false
+      },
+      "default": []
+    },
+    "unknown-form-style": {
+      "$ref": "#/$defs/style",
+      "default": "call",
+      "description": "Style for forms that match nothing else."
+    },
+    "infer-macros?": {
+      "type": "boolean",
+      "default": true,
+      "description": "Infer macro styles from naming conventions."
+    },
+    "sort-destructuring?": {
+      "type": "boolean",
+      "default": false,
+      "description": "Sort keys of destructuring tables."
+    },
+    "sort-imports?": {
+      "type": "boolean",
+      "default": false,
+      "description": "Group and sort import forms."
+    }
+  },
+  "$defs": {
+    "style": {
+      "type": "string",
+      "enum": [
+        "call",
+        "body",
+        "binding",
+        "function",
+        "match",
+        "conditional",
+        "threading",
+        "sequence",
+        "block",
+        "maybe-body"
+      ]
+    }
+  }
+}
