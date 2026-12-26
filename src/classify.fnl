@@ -95,9 +95,9 @@ already validated by `config`, so this only fills in defaults."
     {:forms (merge (or settings.forms default-forms) settings.extra-forms)
      : patterns
      :unknown (or settings.unknown-form-style :call)
-     :indent (or settings.indent 2)
+     :indent (or settings.indent 1)
      :align-calls? (if (= nil settings.align-calls?)
-                       true
+                       false
                        settings.align-calls?)}))
 
 (fn match-pattern [patterns callee]

@@ -116,18 +116,20 @@ be one line if the original code had them as one-liners.
 The line length defaults to 80 columns and can be changed with a
 `.fennelfmt.json` file; see the [README](README.md#configuration) for
 discovery rules and the full list of settings. Body indentation defaults
-to 2 columns, wrapped call arguments align under the first argument, and
-output ends with a newline; `indent`, `align-calls`, and
-`trailing-newline` change those. Configuration also lets third-party
-macros opt into the styles described above through `:extra-forms`,
-`:form-patterns`, and `:unknown-form-style`. The default classification
-and all other behavior match upstream `fnlfmt` exactly; a config file can
-only change what it names or overrides.
+to 1 column, wrapped call arguments are block-indented, and output ends
+with a newline; `indent`, `align-calls`, and `trailing-newline` change
+those. Configuration also lets third-party macros opt into the styles
+described above through `extra-forms`, `form-patterns`, and
+`unknown-form-style`. The default classification is inherited from upstream
+`fnlfmt`, while indentation, call alignment, sorting, and quote style have
+their own fennelfmt defaults; a config file can change what it names or
+overrides.
 
 `sort-destructuring` sorts the keys of destructuring tables in binding
 positions, and `sort-imports` sorts contiguous runs of top-level imports
 (`import-macros`, then `require-macros`, then `require`, each by module
-name). Both are off by default; see the
+name). Both are enabled by default; set them to `false` to disable them.
+See the
 [README](README.md#sorting-destructuring-and-imports) for examples and the
 limits (patterns with comments are not sorted, and imports are never moved
 across other forms).

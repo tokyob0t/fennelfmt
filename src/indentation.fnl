@@ -97,6 +97,8 @@ form begins. Also returns details about the position in the line."
       (:call pos) (let [callee-name (symbol-at line (+ pos 1))]
                     (if (classify.body? classifier callee-name)
                         (values :body-special (- pos 1))
+                        (classify.one-per-line? classifier callee-name)
+                        (values :aligned-special (- pos 1) callee-name)
                         (values :call (- pos 1) callee-name)))
       _ (if (< 1 last)
             (identify-indent-type lines (- last 1) stack classifier)))))
@@ -109,6 +111,8 @@ looked up in the table of lines. Returns the column number to indent to."
   (case (identify-indent-type lines prev-line-num [] classifier)
     (:table opening) opening
     (:body-special prev-indent) (+ prev-indent classifier.indent)
+    (:aligned-special prev-indent function-name)
+    (+ prev-indent (length function-name) 2)
     (:call prev-indent function-name) (+ prev-indent
                                          (if classifier.align-calls?
                                              (+ (length function-name) 2)

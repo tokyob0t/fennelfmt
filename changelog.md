@@ -12,8 +12,12 @@
 * Move source modules into `src/` and build the `fennelfmt` executable as a
   single self-contained bundle with `--require-as-include`, inlining the JSON
   dependency from `deps/json.lua`.
-* Add `quote-style` config option: `"backtick"` (default, `` `x ``) or
-  `"apostrophe"` (`'x`) controls how `(quote ...)` is rendered.
+* Add `quote-style` config option: `"apostrophe"` (default, `'x`) or
+  `"backtick"` (`` `x ``) controls how `(quote ...)` is rendered.
+* Diverge from upstream fnlfmt defaults: `indent` is now 1, `align-calls` is
+  false, `sort-destructuring` and `sort-imports` are true, and `quote-style`
+  is `"apostrophe"`. Set the old values explicitly in `.fennelfmt.json` to
+  restore the upstream style.
 
 ## 0.7.1 / 2026-12-07
 

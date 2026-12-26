@@ -19,17 +19,17 @@
 (local defaults {:version 1
                  :style :default
                  :line-length 80
-                 :indent 2
-                 :align-calls? true
+                 :indent 1
+                 :align-calls? false
                  :trailing-newline? true
                  :no-comments false
                  :extra-forms {}
                  :form-patterns []
                  :unknown-form-style :call
                  :infer-macros? true
-                 :sort-destructuring? false
-                 :sort-imports? false
-                 :quote-style :backtick})
+                 :sort-destructuring? true
+                 :sort-imports? true
+                 :quote-style :apostrophe})
 
 ;; Presets bundle options that are commonly changed together. Explicit keys in
 ;; a config file or on the command line override the preset.

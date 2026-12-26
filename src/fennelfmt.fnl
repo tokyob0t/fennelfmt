@@ -763,7 +763,8 @@ When f returns a truthy value, recursively walks the children."
         classifier (classify.build settings)
         previous current-classifier
         _ (set current-classifier classifier)
-        _ (when settings.sort-destructuring? (sort-destructuring ast))
+        _ (when (not= false settings.sort-destructuring?)
+          (sort-destructuring ast))
         {&as list-mt : __fennelview} (getmetatable (fennel.list))
         ;; list's metamethod for fennelview is where the magic happens!
         _ (set list-mt.__fennelview view-list)
@@ -773,7 +774,7 @@ When f returns a truthy value, recursively walks the children."
                          {:empty-as-sequence? true
                           :escape-newlines? true
                           :line-length (or settings.line-length 80)
-                          :quote-style (or settings.quote-style :backtick)
+                          :quote-style (or settings.quote-style :apostrophe)
                           : classifier
                           : prefer-colon?})]
     ;; clean up after the metamethod patching
@@ -922,7 +923,7 @@ do split a run."
                 (set skip-next? false)))
           (set prev-ast ast))
         (set current-source-lines previous-source-lines)
-        (when settings.sort-imports?
+        (when (not= false settings.sort-imports?)
           (sort-import-blocks out kinds)))
       (table.insert out "")
       (let [formatted (table.concat out "\n")

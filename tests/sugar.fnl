@@ -3,6 +3,6 @@
 (print 0x29 "hello")
 
 (macro foo []
-  `(do
-     (print :stuff)
-     (hello ,world)))
+ '(do
+   (print :stuff)
+   (hello ,world)))

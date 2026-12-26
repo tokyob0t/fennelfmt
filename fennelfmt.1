@@ -122,10 +122,10 @@ Preset name:
 Column after which calls are wrapped (default 80).
 .TP
 .B indent
-Body indentation width (default 2).
+Body indentation width (default 1).
 .TP
 .B align-calls
-Align wrapped call arguments under the first argument (default true).
+Align wrapped call arguments under the first argument (default false).
 When false, continuation lines use the
 .B indent
 width instead.
@@ -162,7 +162,7 @@ and
 naming conventions (default true).
 .TP
 .B sort-destructuring
-Sort the keys of destructuring tables in binding positions (default false).
+Sort the keys of destructuring tables in binding positions (default true).
 Patterns that contain comments keep their original order.
 .TP
 .B sort-imports
@@ -174,14 +174,16 @@ then
 .B require
 and
 .BR "local name (require ...)" ,
-each group ordered by module name (default false). Other forms end a run.
+each group ordered by module name (default true). Other forms end a run.
 .TP
 .B quote-style
 Character used for quote sugar:
-.B backtick
-(the default `` ` ``) or
 .B apostrophe
-.RB ( ' ).
+(the default
+.RB ( ' ))
+or
+.B backtick
+.RB ( `` ` `` ).
 .PP
 The classification styles are
 .BR call ,

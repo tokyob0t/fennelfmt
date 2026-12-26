@@ -252,15 +252,15 @@
       (configure "{\"extra-forms\": {\"twiddle\": \"body\"}}\n")
       (let [(out code) (format f)]
         (check :classify/extra-body
-               (and (= 0 code) (= out "(twiddle alpha\n  beta\n  gamma)\n"))))
+               (and (= 0 code) (= out "(twiddle alpha\n beta\n gamma)\n"))))
       (configure "{\"form-patterns\": [[\"^twiddle\", \"body\"]]}\n")
       (let [(out code) (format f)]
         (check :classify/pattern-body
-               (and (= 0 code) (= out "(twiddle alpha\n  beta\n  gamma)\n"))))
+               (and (= 0 code) (= out "(twiddle alpha\n beta\n gamma)\n"))))
       (configure "{\"unknown-form-style\": \"body\"}\n")
       (let [(out code) (format f)]
         (check :classify/unknown-body
-               (and (= 0 code) (= out "(twiddle alpha\n  beta\n  gamma)\n")))))
+               (and (= 0 code) (= out "(twiddle alpha\n beta\n gamma)\n")))))
     ;; :forms replaces the built-in table instead of extending it.
     (let [f (file "when.fnl" "(when true\n  (print 1)\n  (print 2))\n")]
       (configure "{\"forms\": {}}\n")
@@ -283,21 +283,21 @@
       (configure "{\"extra-forms\": {\"my-fn\": \"function\"}}\n")
       (let [(out code) (format f)]
         (check :classify/function-style
-               (and (= 0 code) (= out "(my-fn foo [x y]\n  (print x))\n")))))
+               (and (= 0 code) (= out "(my-fn foo [x y]\n (print x))\n")))))
     (let [f (file "binding.fnl" "(my-let [x 1 y 2]\n  (print x))\n")]
       (configure "{\"extra-forms\": {\"my-let\": \"binding\"}}\n")
       (let [(out code) (format f)]
         (check :classify/binding-style
-               (and (= 0 code) (= out "(my-let [x 1 y 2]\n  (print x))\n")))))
+               (and (= 0 code) (= out "(my-let [x 1 y 2]\n (print x))\n")))))
     ;; Classification also drives the heuristic indenter.
     (let [(result _) (indent.indent "(twiddle alpha\nbeta)\n"
                                     {:extra-forms {:twiddle :body}})]
-      (check :classify/indent-body (= result "(twiddle alpha\n  beta)\n")))
+      (check :classify/indent-body (= result "(twiddle alpha\n beta)\n")))
     (let [f (file "indent.fnl" "(twiddle alpha\nbeta)\n")]
       (configure "{\"extra-forms\": {\"twiddle\": \"body\"}}\n")
       (let [(out code) (run (.. "./fennelfmt --indent '" f "'"))]
         (check :classify/cli-indent
-               (and (= 0 code) (= out "(twiddle alpha\n  beta)\n")))))
+               (and (= 0 code) (= out "(twiddle alpha\n beta)\n")))))
     ;; --print-config exposes the new keys.
     (configure "{\"extra-forms\": {\"twiddle\": \"body\"}, \"unknown-form-style\": \"body\"}\n")
     (let [(out code) (run (.. "./fennelfmt --print-config '"
@@ -363,11 +363,12 @@
         imports {:sort-imports? true}]
     ;; Both features are opt-in, so the upstream output is unchanged.
     (check :sorting/destructuring-off
-           (= (format-with "(local {:b bbb :a aaa} x)\n" {})
+           (= (format-with "(local {:b bbb :a aaa} x)\n"
+                           {:sort-destructuring? false})
               "(local {:b bbb :a aaa} x)\n"))
     (check :sorting/imports-off
            (= (format-with "(local b (require :b))\n(local a (require :a))\n"
-                           {})
+                           {:sort-imports? false})
               "(local b (require :b))\n(local a (require :a))\n"))
     ;; Destructuring tables in binding position are sorted by key.
     (check :sorting/local
@@ -427,7 +428,7 @@
                                "(local a (require :a-mod))\n"
                                "(require :m-bare)\n")
                            imports)
-              (.. "(import-macros {: z : a} :amod)\n"
+              (.. "(import-macros {: a : z} :amod)\n"
                   "(require-macros :zmacros)\n" "(local a (require :a-mod))\n"
                   "(local b (require :b-mod))\n" "(require :m-bare)\n")))
     ;; Only contiguous runs are sorted. A source blank line or any other form
@@ -499,7 +500,7 @@
                     "bbbbbbbbbbbbbbbbbbbbbbbb\n"
                     "               cccccccccccccccccccccccc)\n")
         block (.. "(some-function aaaaaaaaaaaaaaaaaaaaaaaa "
-                  "bbbbbbbbbbbbbbbbbbbbbbbb\n" "  cccccccccccccccccccccccc)\n")]
+                  "bbbbbbbbbbbbbbbbbbbbbbbb\n" " cccccccccccccccccccccccc)\n")]
     ;; Body indentation width.
     (let [f (file "indent.fnl" "(when true\n  (print 1))\n")]
       (configure "{\"indent\": 4}\n")
@@ -543,10 +544,13 @@
       (configure "{\"indent\": 1}\n")
       (let [(out code) (format f)]
         (check :options/binding-hashfn (and (= 0 code) (= out expected)))))
-    ;; Call wrapping: aligned (default) vs block-indented.
+    ;; Call wrapping: block-indented by default, aligned when enabled.
     (let [f (file "long.fnl" long-call)]
       (let [(out code) (run (.. "./fennelfmt --no-config '" f "'"))]
-        (check :options/align-default (and (= 0 code) (= out aligned))))
+        (check :options/align-default (and (= 0 code) (= out block))))
+      (configure "{\"align-calls\": true}\n")
+      (let [(out code) (format f)]
+        (check :options/align-aligned (and (= 0 code) (= out aligned))))
       (configure "{\"align-calls\": false}\n")
       (let [(out code) (format f)]
         (check :options/align-block (and (= 0 code) (= out block))))
@@ -580,9 +584,13 @@
           (out code) (run (.. "./fennelfmt --config '" path "' --print-config"))]
       (check :options/bad-align
              (and (= 1 code) (not= nil (out:find "must be a boolean" 1 true)))))
-    ;; Quote sugar: backtick by default, apostrophe when configured.
+    ;; Quote sugar: apostrophe by default, backtick when configured.
     (let [f (file "quote.fnl" "(quote (print :hi))\n")]
       (configure "{\"version\": 1}\n")
+      (let [(out code) (format f)]
+        (check :options/quote-default
+               (and (= 0 code) (= out "'(print :hi)\n"))))
+      (configure "{\"quote-style\": \"backtick\"}\n")
       (let [(out code) (format f)]
         (check :options/quote-backtick
                (and (= 0 code) (= out "`(print :hi)\n"))))
@@ -640,7 +648,7 @@
     (check :io/stdin-diff
            (and (= 1 code) (not= nil (out:find "--- a/stdin" 1 true)))))
   (let [(out code) (run "printf '(foo\\n1)\\n' | ./fennelfmt --no-config --stdin --indent")]
-    (check :io/stdin-indent (and (= 0 code) (= out "(foo\n     1)\n"))))
+    (check :io/stdin-indent (and (= 0 code) (= out "(foo\n 1)\n"))))
   (let [(out code) (run "printf '(foo)\\n' | ./fennelfmt --stdin --fix")]
     (check :io/stdin-fix
            (and (= 1 code) (not= nil (out:find "cannot write to stdin" 1 true)))))
@@ -713,7 +721,7 @@
               "(print {:a 1 ; hi\n        })\n"))
     ;; Lists already moved the closer to the next line; keep it that way.
     (check :comment/before-close-paren
-           (= (format-with "(foo 1 ; hi\n)\n") "(foo 1 ; hi\n     )\n"))
+           (= (format-with "(foo 1 ; hi\n)\n") "(foo 1 ; hi\n )\n"))
     ;; A comment on its own line stays on its own line.
     (let [f (file "own.fnl" "{:a 1\n ;; own\n :b 2}\n")]
       (let [(out code) (format f)]
@@ -735,7 +743,7 @@
                (and (= 0 code) (= out "(local x {:a 1}) ;; final\n")))))
     ;; A semicolon inside a multi-line string is not a comment.
     (let [contents (.. "(fn example []\n"
-                       "  \"Returns nil if the line doesn't open a form; in that case\n"
+                       " \"Returns nil if the line doesn't open a form; in that case\n"
                        "the caller continues.\")\n")
           f (file "string.fnl" contents)]
       (let [(out code) (format f)]

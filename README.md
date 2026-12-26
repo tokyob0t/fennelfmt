@@ -73,24 +73,26 @@ With lazy.nvim, use the same fields in the plugin's `opts`:
 
 ## Configuration
 
-By default `fennelfmt` behaves exactly like upstream. Optional settings live
-in a `.fennelfmt.json` file; it is parsed and validated, never evaluated:
+By default `fennelfmt` uses its own opinionated defaults (which diverge from
+upstream `fnlfmt`). Optional settings live in a `.fennelfmt.json` file; it is
+parsed and validated, never evaluated:
 
 ```json
 {
   "version": 1,
   "style": "default",
   "line-length": 80,
-  "indent": 2,
-  "align-calls": true,
+  "indent": 1,
+  "align-calls": false,
   "trailing-newline": true,
   "no-comments": false,
   "extra-forms": {},
   "form-patterns": [],
   "unknown-form-style": "call",
   "infer-macros": true,
-  "sort-destructuring": false,
-  "sort-imports": false
+  "sort-destructuring": true,
+  "sort-imports": true,
+  "quote-style": "apostrophe"
 }
 ```
 
@@ -117,8 +119,8 @@ Available settings:
 | `version`              | number  | `1`         | Config format version; must be `1`.      |
 | `style`                | string  | `"default"` | Preset: `"default"`, `"wide"`, or `"block"`. |
 | `line-length`          | number  | `80`        | Column after which calls are wrapped.    |
-| `indent`               | number  | `2`         | Body indentation width.                  |
-| `align-calls`          | boolean | `true`      | Align wrapped call arguments under the first argument. |
+| `indent`               | number  | `1`         | Body indentation width.                  |
+| `align-calls`          | boolean | `false`     | Align wrapped call arguments under the first argument. |
 | `trailing-newline`     | boolean | `true`      | End formatted output with a newline.     |
 | `no-comments`          | boolean | `false`     | Strip comments, like `--no-comments`.    |
 | `forms`                | object  | built-in    | Replace the built-in classification table. |
@@ -126,21 +128,21 @@ Available settings:
 | `form-patterns`        | array   | `[]`        | Ordered `[pattern, style]` pairs.        |
 | `unknown-form-style`   | string  | `"call"`    | Style for forms that match nothing else. |
 | `infer-macros`         | boolean | `true`      | Infer macros from naming conventions.    |
-| `sort-destructuring`   | boolean | `false`     | Sort keys of destructuring tables.       |
-| `sort-imports`         | boolean | `false`     | Group and sort import forms.             |
-| `quote-style`          | string  | `"backtick"` | Quote sugar character: `"backtick"` or `"apostrophe"`. |
+| `sort-destructuring`   | boolean | `true`      | Sort keys of destructuring tables.       |
+| `sort-imports`         | boolean | `true`      | Group and sort import forms.             |
+| `quote-style`          | string  | `"apostrophe"` | Quote sugar character: `"apostrophe"` or `"backtick"`. |
 
 Presets bundle options that are commonly changed together:
 
 | Preset    | Sets                                      |
 |-----------|-------------------------------------------|
-| `default` | No changes; upstream-compatible behavior. |
+| `default` | No preset overrides; uses the fennelfmt defaults. |
 | `wide`    | `"line-length": 100`.                     |
 | `block`   | `"align-calls": false`.                   |
 
 Explicit keys in the config file or on the command line override the preset.
 
-Each entry in `:forms` and `:extra-forms` maps a form name to a style:
+Each entry in `forms` and `extra-forms` maps a form name to a style:
 
 | Style          | Behavior                                                        |
 |----------------|-----------------------------------------------------------------|
@@ -178,8 +180,8 @@ key and the full default classification table as a reference.
 
 ### Sorting destructuring and imports
 
-Two opt-in options reorder names predictably. Both are off by default, so
-upstream output stays unchanged unless a config file enables them.
+Two options reorder names predictably. Both are enabled by default; set them
+to `false` in a config file to preserve the original order.
 
 `sort-destructuring` sorts the string keys of destructuring tables,
 including nested tables and the patterns in `fn`/`λ` argument lists,

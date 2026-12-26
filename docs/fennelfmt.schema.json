@@ -31,12 +31,12 @@
     "indent": {
       "type": "integer",
       "minimum": 1,
-      "default": 2,
+      "default": 1,
       "description": "Body indentation width."
     },
     "align-calls": {
       "type": "boolean",
-      "default": true,
+      "default": false,
       "description": "Align wrapped call arguments under the first argument."
     },
     "trailing-newline": {
@@ -88,18 +88,18 @@
     },
     "sort-destructuring": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "description": "Sort keys of destructuring tables."
     },
     "sort-imports": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "description": "Group and sort import forms."
     },
     "quote-style": {
       "type": "string",
       "enum": ["backtick", "apostrophe"],
-      "default": "backtick",
+      "default": "apostrophe",
       "description": "Character used for quote sugar: backtick (`) or apostrophe (')."
     }
   },

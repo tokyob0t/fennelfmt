@@ -39,6 +39,5 @@
                         :1->2 162}})
 
 (vim.api.nvim_create_autocmd {:callback #((. (require :mzte_nv) :compile
-                                             :compilePath) (lol (require :packer)
-                                                                :config
-                                                                :compile_path))})
+                                           :compilePath) (lol (require :packer)
+                                                          :config :compile_path))})

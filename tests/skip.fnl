@@ -1,5 +1,5 @@
 (fn [abc def]
-  nil)
+ nil)
 
 ;; fennelfmt: skip
 (let [] ; comment here
