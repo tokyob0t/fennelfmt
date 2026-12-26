@@ -28,7 +28,8 @@
                  :unknown-form-style :call
                  :infer-macros? true
                  :sort-destructuring? false
-                 :sort-imports? false})
+                 :sort-imports? false
+                 :quote-style :backtick})
 
 ;; Presets bundle options that are commonly changed together. Explicit keys in
 ;; a config file or on the command line override the preset.
@@ -50,6 +51,7 @@
                    :infer-macros? :boolean
                    :sort-destructuring? :boolean
                    :sort-imports? :boolean
+                   :quote-style :string
                    :$schema :string})
 
 (fn file-exists? [path]
@@ -199,6 +201,11 @@
             (when (not (classify.valid-style? value))
               (error (.. loc ": unknown form style \"" (tostring value)
                          "\"; valid styles: " (style-names))
+                     0))
+            (= key :quote-style)
+            (when (not (or (= value :backtick) (= value :apostrophe)))
+              (error (.. loc ": unknown quote style \"" (tostring value)
+                         "\"; valid styles: backtick apostrophe")
                      0))))))
   config)
 
@@ -254,7 +261,8 @@ file, command line."
                :unknown-form-style
                :infer-macros?
                :sort-destructuring?
-               :sort-imports?]
+               :sort-imports?
+               :quote-style]
         width (accumulate [n 0 _ key (ipairs order)]
                 (math.max n (length key)))
         lines [(.. "fennelfmt configuration for " filename)

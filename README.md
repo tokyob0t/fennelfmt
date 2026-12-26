@@ -128,6 +128,7 @@ Available settings:
 | `infer-macros`         | boolean | `true`      | Infer macros from naming conventions.    |
 | `sort-destructuring`   | boolean | `false`     | Sort keys of destructuring tables.       |
 | `sort-imports`         | boolean | `false`     | Group and sort import forms.             |
+| `quote-style`          | string  | `"backtick"` | Quote sugar character: `"backtick"` or `"apostrophe"`. |
 
 Presets bundle options that are commonly changed together:
 

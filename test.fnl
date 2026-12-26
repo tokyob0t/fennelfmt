@@ -580,6 +580,22 @@
           (out code) (run (.. "./fennelfmt --config '" path "' --print-config"))]
       (check :options/bad-align
              (and (= 1 code) (not= nil (out:find "must be a boolean" 1 true)))))
+    ;; Quote sugar: backtick by default, apostrophe when configured.
+    (let [f (file "quote.fnl" "(quote (print :hi))\n")]
+      (configure "{\"version\": 1}\n")
+      (let [(out code) (format f)]
+        (check :options/quote-backtick
+               (and (= 0 code) (= out "`(print :hi)\n"))))
+      (configure "{\"quote-style\": \"apostrophe\"}\n")
+      (let [(out code) (format f)]
+        (check :options/quote-apostrophe
+               (and (= 0 code) (= out "'(print :hi)\n"))))
+      (configure "{\"quote-style\": \"single\"}\n")
+      (let [(out code) (run (.. "./fennelfmt --config '"
+                                (.. root "/.fennelfmt.json") "' --print-config"))]
+        (check :options/bad-quote-style
+               (and (= 1 code)
+                    (not= nil (out:find "unknown quote style" 1 true))))))
     (os.execute (.. "rm -rf '" root "'"))))
 
 (fn io-tests []

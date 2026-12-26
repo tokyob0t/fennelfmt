@@ -12,6 +12,8 @@
 * Move source modules into `src/` and build the `fennelfmt` executable as a
   single self-contained bundle with `--require-as-include`, inlining the JSON
   dependency from `deps/json.lua`.
+* Add `quote-style` config option: `"backtick"` (default, `` `x ``) or
+  `"apostrophe"` (`'x`) controls how `(quote ...)` is rendered.
 
 ## 0.7.1 / 2026-12-07
 

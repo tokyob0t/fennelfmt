@@ -95,6 +95,12 @@
       "type": "boolean",
       "default": false,
       "description": "Group and sort import forms."
+    },
+    "quote-style": {
+      "type": "string",
+      "enum": ["backtick", "apostrophe"],
+      "default": "backtick",
+      "description": "Character used for quote sugar: backtick (`) or apostrophe (')."
     }
   },
   "$defs": {

@@ -407,8 +407,14 @@ number of handled arguments."
 
 (local sugars {:hashfn "#" :quote "`" :unquote ","})
 
+(fn sugar-char [tag inspector]
+  (if (and (= tag :quote) (= inspector.quote-style :apostrophe))
+      "'"
+      (. sugars tag)))
+
 (fn sweeten [t view inspector indent]
-  (.. (. sugars (tostring (. t 1))) (view (. t 2) inspector (+ indent 1))))
+  (.. (sugar-char (tostring (. t 1)) inspector)
+      (view (. t 2) inspector (+ indent 1))))
 
 (local renames {"#" :length "~=" :not= :lambda "λ"})
 
@@ -767,6 +773,7 @@ When f returns a truthy value, recursively walks the children."
                          {:empty-as-sequence? true
                           :escape-newlines? true
                           :line-length (or settings.line-length 80)
+                          :quote-style (or settings.quote-style :backtick)
                           : classifier
                           : prefer-colon?})]
     ;; clean up after the metamethod patching
